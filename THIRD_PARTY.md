@@ -79,6 +79,22 @@ Python 3.12 runtime and standard library (`difflib`, `unicodedata`, `re`, `urlli
 | `eslint-plugin-react-hooks` | Rules of Hooks enforcement | MIT |
 | `eslint-plugin-react-refresh` | Vite Fast Refresh export checks | MIT |
 
+## E2E Testing (`e2e/package.json`)
+
+| Package | Role | License |
+|---|---|---|
+| `@playwright/test` | Headless Chromium end-to-end smoke testing against `docker compose` | Apache-2.0 |
+
+## Container Base Images & Services (`backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml`)
+
+| Image | Role | License |
+|---|---|---|
+| `python:3.12-slim` | Non-root Python 3.12 runtime image for FastAPI backend | Debian / PSF |
+| `node:20-alpine` | Multi-stage Node.js 20 builder image for frontend Vite bundle | MIT / Alpine |
+| `nginx:1.27-alpine` | Static SPA server and `/api` reverse-proxy runtime image | BSD-2-Clause |
+| `ghcr.io/astral-sh/uv` | Fast deterministic Python package manager (`uv sync --frozen`) in backend build | MIT / Apache-2.0 |
+| `ollama/ollama` | Optional local open-weight model runner (`--profile ollama` for `qwen3:8b`) | MIT |
+
 ## CI, Security, and Documentation Tooling
 
 | Tool | Role | License |

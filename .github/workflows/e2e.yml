@@ -1,0 +1,61 @@
+name: E2E Smoke
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Pre-flight check for S1 cached replay fixture
+        run: |
+          if [ ! -f demo/scenarios/s1_pricing_overhaul/replay_call1.json ]; then
+            echo "::error::Missing demo/scenarios/s1_pricing_overhaul/replay_call1.json. Record it locally with a live free API key via 'python3 scripts/record_replay.py --scenario s1' and commit the fixture before running E2E."
+            exit 1
+          fi
+
+      - name: Setup Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright and Chromium in e2e/
+        run: |
+          npm --prefix e2e install --no-audit --no-fund
+          npx --prefix e2e playwright install --with-deps chromium
+
+      - name: Build and start Docker Compose stack
+        run: docker compose up -d --build
+
+      - name: Wait for backend /healthz and frontend /
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8000/healthz >/dev/null 2>&1 && curl -fsS http://127.0.0.1:5173/ >/dev/null 2>&1; then
+              echo "Stack is healthy after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Timed out waiting for /healthz and / to return HTTP 200"
+          exit 1
+
+      - name: Run Playwright E2E smoke suite
+        run: npm --prefix e2e test
+
+      - name: Print Docker Compose logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Tear down Docker Compose stack
+        if: always()
+        run: docker compose down -v

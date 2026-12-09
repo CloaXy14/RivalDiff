@@ -10,11 +10,13 @@ Python strips boilerplate, scrubs incidental contact strings, aligns content blo
 
 ## Test RivalDiff in 60 Seconds
 
-1. Start the local stack with `make dev` and open `http://localhost:5173` (or open the hosted demo URL once Phase 5 deployment is live; if a free-tier API host is waking up, click **Replay mode** when offered).
-2. Click **`▶ S1` (Pricing tier overhaul)** on the setup screen. Watch the deterministic ingest and structural diff finish at `0` tokens, then watch free-tier signal extraction populate verified quotes in the persistent **Frugality Meter**.
-3. At the **Strategic Stance Gate**, log your blind gut verdict first (`1`, `2`, or `3` keys work), reveal the AI classification next to the amber *"Why you might ignore this"* counter-interpretation, try clicking **Generate** early (the server rejects premature synthesis with HTTP `409`), and submit a final verdict, strategic stance, and one-sentence founder rationale for each signal.
-4. Inspect the stance-conditioned battlecard and landing-page copy drafts (every draft keeps a diagonal `DRAFT` watermark until you accept, edit, or reject it individually) and export `audit.json`, `audit.md`, or `battlecard.md`.
-5. Click **`▶ S3` (Noisy non-material change)** to verify the **0-token short-circuit**: `"No material change detected — 0 LLM tokens spent."` Optional: tick **"Simulate Groq rate limit (429)"** on Setup to trigger an automatic live fallback across free providers in the Frugality Meter.
+See the standalone judge guide in [`docs/judge-quickstart.md`](docs/judge-quickstart.md) (all paths run at `€0.00`).
+
+1. Start the full stack locally with `docker compose up --build` (or `make dev`) and open `http://localhost:5173` (or open your deployed Vercel URL; if a free-tier Render API host is waking from sleep, tick **Run in Cached Replay mode** once ready).
+2. Click **`▶ S1` (`Pricing tier overhaul`)** on the setup screen. Watch the deterministic ingest and structural diff finish at `0` tokens, then watch free-tier signal extraction populate verified quotes in the persistent **Frugality Meter**.
+3. At the **Strategic Stance Gate**, log your blind gut verdict first (`1`, `2`, or `3` keys work), reveal the AI classification next to the amber *"Why you might ignore this"* counter-interpretation, verify the server gate (premature `POST /api/runs/{id}/synthesize` returns HTTP `409 Conflict`), and submit a final verdict, strategic stance, and one-sentence founder rationale for each signal.
+4. Inspect the stance-conditioned battlecard and landing-page copy drafts (every draft keeps a `DRAFT` watermark until you accept, edit, or reject it individually) and export `audit.json`, `audit.md`, or `battlecard.md`.
+5. Click **`▶ S3` (`Noisy non-material change`)** to verify the **0-token short-circuit**: `"No Material Change Detected"` with `0` LLM tokens spent. Optional: tick **"Simulate Groq rate limit (429)"** on Setup to trigger an automatic live fallback across free providers in the Frugality Meter.
 
 ---
 
@@ -22,10 +24,10 @@ Python strips boilerplate, scrubs incidental contact strings, aligns content blo
 
 | Mode | Setup for a judge | Keys required | What runs |
 |---|---|---|---|
-| **A. 1-Click Synthetic Demo (`S1`–`S3`)** | Run `make dev`, open `http://localhost:5173`, click **`▶ S1`**, **`▶ S2`**, or **`▶ S3`** | None for `S3` or template/manual gate; free keys in `.env` for live AI calls | Deterministic ingest + diff (`0` tokens), Call #1 free-tier classification when keys exist, live blind-first gate, and stance-conditioned synthesis |
-| **B. Bring Your Own Free Key (BYOK)** | Click **Add free API key** in the top bar, pick Groq, Google AI Studio, or OpenRouter (`:free`), paste a free key | Your own free-tier key | Sent per request via `X-BYOK-*` headers; stored in browser tab memory only (`React` context, zero `localStorage`/`sessionStorage`/cookies) and stripped from ASGI request logs |
-| **C. Cached Replay & Template Fallback** | Triggered when free quotas are exhausted, or via Replay mode (`Phase 5` adds frozen `replay_call1.json` fixtures) | None | Deterministic diff + `0`-token Jinja2 template synthesizer ([`template_synth.py`](backend/app/llm/template_synth.py)) so the gate and exports always remain runnable at €0.00 |
-| **D. Local Open-Weight Models (Ollama)** | Set `OLLAMA_BASE_URL=http://localhost:11434` in `.env` and pull `qwen3:8b` (`docker-compose.yml` `--profile ollama` lands in Phase 5) | None | Fully local open-weight inference (`qwen3:8b`) so founder positioning and competitor diffs stay on your machine |
+| **A. 1-Click Synthetic Demo (`S1`–`S3`)** | Run `docker compose up --build` or `make dev` (or open the hosted URL), open `http://localhost:5173`, click **`▶ S1`**, **`▶ S2`**, or **`▶ S3`** | None for `S3` or template/manual gate; free keys in `.env` (or Render env vars) for live AI calls | Deterministic ingest + diff (`0` tokens), Call #1 free-tier classification when keys exist, live blind-first gate, and stance-conditioned synthesis |
+| **B. Bring Your Own Free Key (BYOK)** | Click **Add free API key** in the top bar, pick Groq, Google Gemini, or OpenRouter (`:free`), paste a free key | Your own free-tier key | Sent per request via `X-RivalDiff-BYOK-Provider` and `X-RivalDiff-BYOK-Key` headers; stored in browser tab memory only (`React` context, zero `localStorage`/`sessionStorage`/cookies) and stripped from ASGI request logs |
+| **C. Cached Replay & Template Fallback** | Tick **Run in Cached Replay mode** on Setup (or triggered automatically when free quotas are exhausted) | None | Deterministic diff + frozen `replay_call1.json` fixtures re-verified against `classify_v1` + `0`-token Jinja2 template synthesizer ([`template_synth.py`](backend/app/llm/template_synth.py)) so the gate and exports always remain runnable at €0.00 |
+| **D. Local Open-Weight Models (Ollama)** | Run `docker compose --profile ollama up`, pull `qwen3:8b`, and set `OLLAMA_BASE_URL=http://ollama:11434` (or `http://localhost:11434` with `make dev`) | None | Fully local open-weight inference (`qwen3:8b`) so founder positioning and competitor diffs stay on your machine |
 
 ---
 
@@ -33,11 +35,31 @@ Python strips boilerplate, scrubs incidental contact strings, aligns content blo
 
 ### Prerequisites
 
-- Python `3.12` and [`uv`](https://docs.astral.sh/uv/)
-- Node.js `20+` and `npm`
-- Git
+- **Option 1 (Containerized):** Docker & Docker Compose v2
+- **Option 2 (Native local dev):** Python `3.12`, [`uv`](https://docs.astral.sh/uv/), Node.js `20+`, `npm`, and Git
 
 ### Install and Run Locally
+
+#### Option 1 — Docker Compose (Recommended for Judges)
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+- **Frontend SPA (Nginx proxy):** `http://localhost:5173` (proxies `/api`, `/healthz`, and `/readyz` to `api:8000`)
+- **Backend API & OpenAPI Docs:** `http://localhost:8000` and `http://localhost:8000/docs`
+
+For fully local open-weight inference with Ollama (`qwen3:8b`) and zero external API calls:
+
+```bash
+docker compose --profile ollama up --build
+# In another terminal, pull the open-weight model once:
+docker compose exec ollama ollama pull qwen3:8b
+# Set OLLAMA_BASE_URL=http://ollama:11434 in .env and restart api
+```
+
+#### Option 2 — Native Hot-Reload (`make dev`)
 
 ```bash
 cp .env.example .env
@@ -52,7 +74,7 @@ make dev
 - **Backend API & OpenAPI Docs:** `http://localhost:8000` and `http://localhost:8000/docs`
 - **Health & Readiness:** `GET /healthz` and `GET /readyz`
 
-> **Container packaging note:** `backend/Dockerfile`, `docker-compose.yml`, `render.yaml`, and `vercel.json` are scheduled in [`Phase.md`](Phase.md) under Phase 5. Until Phase 5 merges, run the full stack locally with `make dev`.
+> **Free-tier hosting configs:** [`render.yaml`](render.yaml) (`region: frankfurt`, `plan: free`) and [`vercel.json`](vercel.json) (SPA rewrites plus `CSP`, `X-Content-Type-Options: nosniff`, and `Referrer-Policy: no-referrer` headers) are included for €0.00 cloud hosting. Linking the GitHub repo to Render and Vercel dashboards and supplying secret env vars are human-only deployment steps.
 
 ### Environment Variables
 
@@ -131,6 +153,12 @@ cd frontend && npm run build && cd ..
 
 # Verify the SHA-256 hash chain on any exported audit.json file
 python3 scripts/verify_audit.py path/to/audit.json
+
+# Measure deterministic token baseline savings across S1–S3 (0 LLM tokens)
+cd backend && uv run python ../scripts/naive_token_baseline.py --scenario all && cd ..
+
+# Verify committed replay fixtures match the current classify_v1 prompt hash
+cd backend && uv run pytest tests/unit/test_replay_prompt_hash.py && cd ..
 ```
 
 ---
@@ -170,7 +198,9 @@ Disallow: /
 
 ```text
 RivalDiff/
+├── .github/workflows/      # ci.yml (lint/type/test/gitleaks/audit) & e2e.yml (Playwright smoke on main)
 ├── backend/
+│   ├── Dockerfile          # Python 3.12-slim non-root container for API / Render free tier
 │   ├── app/
 │   │   ├── api/            # FastAPI routers: health, demo, runs, gate, synthesis
 │   │   ├── config/         # noise_rules.yaml, lexicon.yaml, llm_providers.yaml
@@ -180,19 +210,25 @@ RivalDiff/
 │   │   ├── export/         # Jinja2 templates for audit.md and battlecard.md
 │   │   ├── ingest/         # Structural HTML extractor + synthetic demo loader
 │   │   └── llm/            # Free-only provider registry, resilient router, citation verifier, templates
-│   └── tests/              # Unit, golden diff (S1-S3), and E2E integration tests
+│   └── tests/              # Unit (incl. prompt-hash & Phase 5 script tests), golden diff (S1-S3), integration
 ├── frontend/
+│   ├── Dockerfile          # Multi-stage Node 20 -> Nginx 1.27 Alpine SPA container
+│   ├── nginx.conf          # Reverse proxy for /api, /healthz, /readyz + security headers
 │   └── src/
 │       ├── components/     # Stepper, FrugalityMeter, DiffView, SignalCard, CounterInterpretation, StanceSelector, RationaleInput, DraftCard, ByokModal
 │       ├── lib/            # Typed API client, Zod mirror schemas, memory-only BYOK context, formatters
 │       ├── pages/          # Setup, Progress, NoChange, Gate, Outputs, Audit
 │       └── tests/          # Vitest specs (app, byok, gate, outputs)
+├── e2e/                    # Playwright E2E smoke suite (S1 replay, HTTP 409 check, draft review, verify_audit.py)
 ├── demo/scenarios/         # Shared HTML fixtures + S1 (Checkwise), S2 (Cadenza HQ), S3 (Pulsegrid)
-├── docs/                   # AI Disclosure Statement (architecture diagrams & reports land in Phase 8)
-├── scripts/                # verify_audit.py SHA-256 chain verifier CLI
+├── docs/                   # judge-quickstart.md, ai-disclosure.md (diagrams & reports land in Phase 8)
+├── scripts/                # verify_audit.py, record_replay.py, naive_token_baseline.py, export_diagram.sh
+├── docker-compose.yml      # api, web, and optional ollama profile
+├── render.yaml             # Render Blueprint (Frankfurt, free tier)
+├── vercel.json             # Vercel Hobby SPA rewrites + CSP/security headers
 ├── blueprint.md            # Full 12-section architecture & verification spec
 ├── Phase.md                # 10-phase implementation roadmap & subagent delegation plan
-├── THIRD_PARTY.md          # Open-source dependencies, Vite template notice, and licenses
+├── THIRD_PARTY.md          # Open-source dependencies, container images, Vite template notice, and licenses
 ├── Makefile                # dev, lint, test, golden, diagram, replay-record, measure targets
 ├── .env.example            # Blank environment variable template (zero secrets)
 └── LICENSE                 # MIT License
@@ -203,9 +239,13 @@ RivalDiff/
 | Phase | Scope | Status | Reference |
 |---|---|---|---|
 | **Phases 0–4** | Repo bootstrap, CI guardrails, `S1`–`S3` fixtures, 0-token diff engine, free-only LLM router/verifiers, SQLite/gate/audit API, and 4-screen React SPA | Implemented and verified locally | [`Phase.md`](Phase.md), [`HANDOFF.md`](HANDOFF.md) |
-| **Phase 5** | Containerization (`backend/Dockerfile`, `docker-compose.yml`), Render/Vercel configs, frozen replay fixtures (`scripts/record_replay.py`), Playwright E2E, `docs/judge-quickstart.md` | Scheduled next | [`Phase.md`](Phase.md) |
+| **Phase 5** | Containerization (`backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml`), €0.00 `render.yaml`/`vercel.json` configs, replay/baseline/diagram scripts, `test_replay_prompt_hash.py`, Playwright E2E suite & `e2e.yml`, `docs/judge-quickstart.md` | Implemented (awaiting human-only Render/Vercel dashboard linking & live free-key `s1`/`s2` `replay_call1.json` commits for green `e2e.yml` on `main`) | [`Phase.md`](Phase.md), [`docs/judge-quickstart.md`](docs/judge-quickstart.md) |
 | **Phase 6** | Live URL SSRF guard, RFC 9309 `robots.txt`, bot-wall stop, PII scrubber, paste mode UI | Scheduled | [`Phase.md`](Phase.md) |
 | **Phases 7–9** | Optional P1 features, exported Mermaid architecture diagrams (`docs/architecture.{mmd,svg,png}`), measured `Time-Saved Report`, `Human Judgment` & `Responsible AI` docs, Devpost copy & ≤ 3-min demo video | Scheduled | [`Phase.md`](Phase.md), [`blueprint.md`](blueprint.md) |
+
+> **Human-only prerequisites for live deployment & `e2e.yml` on `main`:**
+> 1. Link this repository in the Render (`render.yaml`) and Vercel (`vercel.json`) dashboards and configure secret env vars (`GROQ_API_KEY`, `GEMINI_API_KEY`, optional `OPENROUTER_API_KEY`, `CORS_ALLOWED_ORIGINS`, `VITE_API_BASE_URL`).
+> 2. Record and commit genuine live free-tier Call #1 replay fixtures via `python3 scripts/record_replay.py --scenario s1` and `--scenario s2` (`e2e.yml` on `main` requires `demo/scenarios/s1_pricing_overhaul/replay_call1.json` to exist).
 
 ---
 
@@ -216,6 +256,7 @@ All pre-existing open-source code, templates, and tools used in RivalDiff are ca
 - **Project Template:** The frontend build and React-TypeScript entry scaffold in [`frontend/`](frontend) derive from the official `npm create vite@latest` `react-ts` template (MIT License), adapted for RivalDiff.
 - **Backend Open-Source Stack ([`backend/pyproject.toml`](backend/pyproject.toml)):** `FastAPI` (MIT), `Uvicorn` (BSD-3-Clause), `Pydantic` & `pydantic-settings` (MIT), `HTTPX` (BSD-3-Clause), `BeautifulSoup4` (MIT), `lxml` (BSD-3-Clause), `RapidFuzz` (MIT), `Tiktoken` (MIT), `Jinja2` (BSD-3-Clause), `SQLModel` (MIT), `SlowAPI` (MIT), `Structlog` (MIT / Apache-2.0), `PyYAML` (MIT), alongside dev/verification libraries `Pytest` (MIT), `pytest-asyncio` (Apache-2.0), `respx` (BSD-3-Clause), `Hypothesis` (MPL-2.0), `Ruff` (MIT), `Mypy` (MIT), and `pip-audit` (Apache-2.0).
 - **Frontend Open-Source Stack ([`frontend/package.json`](frontend/package.json)):** `React` & `React DOM` (MIT), `React Router DOM` (MIT), `TanStack Query` (MIT), `Zod` (MIT), `Radix UI` primitives (`react-dialog`, `react-radio-group`, `react-tooltip`, MIT), `Tailwind CSS` (MIT), `Vite` (MIT), `TypeScript` (Apache-2.0), `Vitest` (MIT), `@testing-library/react` & `@testing-library/jest-dom` (MIT), `jsdom` (MIT), and `ESLint` (MIT).
+- **E2E & Container Stack ([`e2e/package.json`](e2e/package.json), [`docker-compose.yml`](docker-compose.yml)):** `@playwright/test` (Apache-2.0), base container images `python:3.12-slim` (Debian / PSF), `node:20-alpine` (MIT / Alpine), `nginx:1.27-alpine` (BSD-2-Clause), `ghcr.io/astral-sh/uv` (MIT / Apache-2.0), and optional `ollama/ollama` (MIT).
 - **Standards & Tooling:** RFC 9309 (Robots Exclusion Protocol), RFC 2606 (Reserved `.example` DNS domains), `gitleaks` (MIT), `pre-commit` (MIT), and `@mermaid-js/mermaid-cli` (MIT).
 - **AI Assistance Disclosure:** All development-time AI assistants and runtime free-tier/open-weight models are listed in [`docs/ai-disclosure.md`](docs/ai-disclosure.md).
 
