@@ -1,0 +1,44 @@
+{
+  "id": "s1_pricing_overhaul",
+  "title": "Pricing tier overhaul",
+  "description": "Checkwise raises Team and Scale per-seat prices, shrinks the Free tier from 5 to 3 users, introduces a €5 Starter plan, renames Business to Scale with SSO and Talk to sales, and launches beta AI client reports.",
+  "competitor_name": "Checkwise",
+  "urls": [
+    "https://checkwise.example/pricing"
+  ],
+  "positioning": {
+    "product_name": "Tallyflow",
+    "positioning": "Tallyflow turns async Slack check-ins into client-ready weekly progress reports for remote agencies. Agencies stop writing status emails by hand, and clients see progress every Friday.",
+    "icp": "Operations leads at remote digital agencies with 10–50 people in Europe.",
+    "key_differentiator": "Automatic client-facing reports from team check-ins, on flat agency pricing (€49/month up to 25 members, no per-seat fees)."
+  },
+  "snapshots": {
+    "https://checkwise.example/pricing": {
+      "t_minus_1": "t_minus_1.html",
+      "t0": "t0.html",
+      "t_minus_1_captured_at": "2026-11-30T09:00:00Z",
+      "t0_captured_at": "2026-12-07T09:00:00Z"
+    }
+  },
+  "expected": {
+    "short_circuit": false,
+    "must_detect": [
+      "Annual billing discount increased from 20% to 25%",
+      "Free tier user cap reduced from Up to 5 users to Up to 3 users",
+      "New Starter tier added at €5 per user / month with 3 bullets and CTA",
+      "Team price raised from €8 per user / month to €10 per user / month",
+      "AI client reports (beta) added to Team plan",
+      "Business tier renamed to Scale and raised from €15 to €18 per user / month",
+      "SSO (SAML) and audit logs added to Scale plan",
+      "Scale CTA changed from Start 14-day trial to Talk to sales"
+    ],
+    "must_suppress": [
+      "Last updated relative timestamp (N07)",
+      "Footer copyright year 2025 to 2026 (E2/N01)",
+      "Cookie banner copy and button labels (E3)",
+      "CSRF token and hashed script bundle (E1)",
+      "Integrations: Slack, Microsoft Teams, Google Chat (minor, score < 0.45)"
+    ]
+  },
+  "replay": "replay_call1.json"
+}

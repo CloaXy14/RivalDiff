@@ -1,0 +1,15 @@
+<founder_positioning>
+Product: {{ p.product_name }}
+Positioning: {{ p.positioning }}
+ICP: {{ p.icp }}
+Key differentiator: {{ p.key_differentiator }}
+</founder_positioning>
+
+<diff_chunks competitor="{{ competitor_name }}">
+{% for c in chunks %}
+<diff_chunk id="{{ c.chunk_id }}" url="{{ c.url }}" section="{{ c.section_label }}" kind="{{ c.kind }}" op="{{ c.op }}" materiality="{{ '%.2f' % c.score }}">
+<before>{{ c.before_text }}</before>
+<after>{{ c.after_text }}</after>
+</diff_chunk>
+{% endfor %}
+</diff_chunks>

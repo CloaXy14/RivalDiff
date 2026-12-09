@@ -1,0 +1,640 @@
+{
+  "chunks": [
+    {
+      "after_text": "Product \u00b7 Solutions \u00b7 Pricing \u00b7 Customers \u00b7 Log in",
+      "before_text": "Product \u00b7 Pricing \u00b7 Blog \u00b7 Log in",
+      "chunk_id": "c01",
+      "keyword_delta": false,
+      "keywords_added": [],
+      "keywords_removed": [],
+      "kind": "nav",
+      "material": false,
+      "numeric_delta": false,
+      "op": "modified",
+      "score": 0.0831,
+      "section_label": "Page top",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "The async operations platform for enterprise teams",
+      "before_text": "The async standup tool small teams love",
+      "chunk_id": "c02",
+      "keyword_delta": true,
+      "keywords_added": [
+        "enterprise"
+      ],
+      "keywords_removed": [
+        "small teams"
+      ],
+      "kind": "heading",
+      "material": true,
+      "numeric_delta": false,
+      "op": "modified",
+      "score": 0.7225,
+      "section_label": "The async operations platform for enterprise teams",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "",
+      "before_text": "Replace status meetings with 2-minute check-ins. Free forever for teams up to 10.",
+      "chunk_id": "c03",
+      "keyword_delta": true,
+      "keywords_added": [],
+      "keywords_removed": [
+        "free",
+        "free forever"
+      ],
+      "kind": "paragraph",
+      "material": true,
+      "numeric_delta": true,
+      "op": "removed",
+      "score": 1.35,
+      "section_label": "The async standup tool small teams love",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "Standups, OKR check-ins and status reporting with enterprise-grade security and control.",
+      "before_text": "",
+      "chunk_id": "c04",
+      "keyword_delta": true,
+      "keywords_added": [
+        "enterprise",
+        "okr"
+      ],
+      "keywords_removed": [],
+      "kind": "paragraph",
+      "material": true,
+      "numeric_delta": false,
+      "op": "added",
+      "score": 0.75,
+      "section_label": "The async operations platform for enterprise teams",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "",
+      "before_text": "Start free - no credit card",
+      "chunk_id": "c05",
+      "keyword_delta": true,
+      "keywords_added": [],
+      "keywords_removed": [
+        "free"
+      ],
+      "kind": "cta",
+      "material": true,
+      "numeric_delta": false,
+      "op": "removed",
+      "score": 1.1,
+      "section_label": "The async standup tool small teams love",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "Book a demo",
+      "before_text": "",
+      "chunk_id": "c06",
+      "keyword_delta": true,
+      "keywords_added": [
+        "book a demo",
+        "demo"
+      ],
+      "keywords_removed": [],
+      "kind": "cta",
+      "material": true,
+      "numeric_delta": false,
+      "op": "added",
+      "score": 1.1,
+      "section_label": "The async operations platform for enterprise teams",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "Trusted by 3,000+ teams, including 40 Fortune 500 companies",
+      "before_text": "Trusted by 3,000+ startups",
+      "chunk_id": "c07",
+      "keyword_delta": true,
+      "keywords_added": [
+        "fortune 500"
+      ],
+      "keywords_removed": [
+        "startups"
+      ],
+      "kind": "paragraph",
+      "material": true,
+      "numeric_delta": true,
+      "op": "modified",
+      "score": 1.1441,
+      "section_label": "The async operations platform for enterprise teams",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "Start 14-day trial",
+      "before_text": "",
+      "chunk_id": "c08",
+      "keyword_delta": true,
+      "keywords_added": [
+        "trial"
+      ],
+      "keywords_removed": [],
+      "kind": "cta",
+      "material": true,
+      "numeric_delta": true,
+      "op": "added",
+      "score": 1.7,
+      "section_label": "The async operations platform for enterprise teams",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "Slack and Microsoft Teams check-ins",
+      "before_text": "Slack check-ins",
+      "chunk_id": "c09",
+      "keyword_delta": false,
+      "keywords_added": [],
+      "keywords_removed": [],
+      "kind": "bullet",
+      "material": false,
+      "numeric_delta": false,
+      "op": "modified",
+      "score": 0.2,
+      "section_label": "The async operations platform for enterprise teams > Everything you need, nothing you don't",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "OKR tracking",
+      "before_text": "Mood tracking",
+      "chunk_id": "c10",
+      "keyword_delta": true,
+      "keywords_added": [
+        "okr"
+      ],
+      "keywords_removed": [],
+      "kind": "bullet",
+      "material": true,
+      "numeric_delta": false,
+      "op": "modified",
+      "score": 0.5,
+      "section_label": "The async operations platform for enterprise teams > Everything you need, nothing you don't",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "",
+      "before_text": "Weekly digest",
+      "chunk_id": "c11",
+      "keyword_delta": false,
+      "keywords_added": [],
+      "keywords_removed": [],
+      "kind": "bullet",
+      "material": true,
+      "numeric_delta": false,
+      "op": "removed",
+      "score": 0.5,
+      "section_label": "The async standup tool small teams love > Everything you need, nothing you don't",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "Built for scale",
+      "before_text": "Built for startups",
+      "chunk_id": "c12",
+      "keyword_delta": true,
+      "keywords_added": [],
+      "keywords_removed": [
+        "startups"
+      ],
+      "kind": "heading",
+      "material": true,
+      "numeric_delta": false,
+      "op": "modified",
+      "score": 0.5909,
+      "section_label": "The async operations platform for enterprise teams > Built for scale",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "Executive status reports",
+      "before_text": "",
+      "chunk_id": "c13",
+      "keyword_delta": false,
+      "keywords_added": [],
+      "keywords_removed": [],
+      "kind": "bullet",
+      "material": true,
+      "numeric_delta": false,
+      "op": "added",
+      "score": 0.5,
+      "section_label": "The async operations platform for enterprise teams > Everything you need, nothing you don't",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "",
+      "before_text": "Set up in 5 minutes. No sales calls, ever.",
+      "chunk_id": "c14",
+      "keyword_delta": false,
+      "keywords_added": [],
+      "keywords_removed": [],
+      "kind": "paragraph",
+      "material": true,
+      "numeric_delta": true,
+      "op": "removed",
+      "score": 0.95,
+      "section_label": "The async standup tool small teams love > Built for startups",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "SSO/SAML and SCIM provisioning",
+      "before_text": "",
+      "chunk_id": "c15",
+      "keyword_delta": true,
+      "keywords_added": [
+        "saml",
+        "scim",
+        "sso"
+      ],
+      "keywords_removed": [],
+      "kind": "bullet",
+      "material": true,
+      "numeric_delta": false,
+      "op": "added",
+      "score": 0.9,
+      "section_label": "The async operations platform for enterprise teams > Everything you need, nothing you don't",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "SOC 2 Type II certified",
+      "before_text": "",
+      "chunk_id": "c16",
+      "keyword_delta": true,
+      "keywords_added": [
+        "soc 2"
+      ],
+      "keywords_removed": [],
+      "kind": "bullet",
+      "material": true,
+      "numeric_delta": true,
+      "op": "added",
+      "score": 1.5,
+      "section_label": "The async operations platform for enterprise teams > Everything you need, nothing you don't",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "A dedicated customer success manager and a 99.9% uptime SLA.",
+      "before_text": "",
+      "chunk_id": "c17",
+      "keyword_delta": true,
+      "keywords_added": [
+        "sla",
+        "uptime"
+      ],
+      "keywords_removed": [],
+      "kind": "paragraph",
+      "material": true,
+      "numeric_delta": true,
+      "op": "added",
+      "score": 1.35,
+      "section_label": "The async operations platform for enterprise teams > Built for scale",
+      "url": "https://cadenzahq.example/"
+    },
+    {
+      "after_text": "Product \u00b7 Solutions \u00b7 Pricing \u00b7 Customers \u00b7 Log in",
+      "before_text": "Product \u00b7 Pricing \u00b7 Blog \u00b7 Log in",
+      "chunk_id": "c18",
+      "keyword_delta": false,
+      "keywords_added": [],
+      "keywords_removed": [],
+      "kind": "nav",
+      "material": false,
+      "numeric_delta": false,
+      "op": "modified",
+      "score": 0.0831,
+      "section_label": "Page top",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "",
+      "before_text": "Free",
+      "chunk_id": "c19",
+      "keyword_delta": true,
+      "keywords_added": [],
+      "keywords_removed": [
+        "free"
+      ],
+      "kind": "heading",
+      "material": true,
+      "numeric_delta": false,
+      "op": "removed",
+      "score": 1.1,
+      "section_label": "Simple, transparent pricing > Workspace plans > Free",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "",
+      "before_text": "\u20ac0 / month",
+      "chunk_id": "c20",
+      "keyword_delta": false,
+      "keywords_added": [],
+      "keywords_removed": [],
+      "kind": "price",
+      "material": true,
+      "numeric_delta": true,
+      "op": "removed",
+      "score": 1.6,
+      "section_label": "Simple, transparent pricing > Workspace plans > Free",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "\u20ac9 per user / month, billed annually",
+      "before_text": "",
+      "chunk_id": "c21",
+      "keyword_delta": true,
+      "keywords_added": [
+        "billed annually",
+        "per user"
+      ],
+      "keywords_removed": [],
+      "kind": "price",
+      "material": true,
+      "numeric_delta": true,
+      "op": "added",
+      "score": 2.0,
+      "section_label": "Simple, transparent pricing > Workspace plans > Pro",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "Minimum 10 seats",
+      "before_text": "Up to 10 users",
+      "chunk_id": "c22",
+      "keyword_delta": true,
+      "keywords_added": [
+        "minimum",
+        "seats"
+      ],
+      "keywords_removed": [],
+      "kind": "bullet",
+      "material": true,
+      "numeric_delta": false,
+      "op": "modified",
+      "score": 0.6333,
+      "section_label": "Simple, transparent pricing > Workspace plans > Pro",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "",
+      "before_text": "Start free",
+      "chunk_id": "c23",
+      "keyword_delta": true,
+      "keywords_added": [],
+      "keywords_removed": [
+        "free"
+      ],
+      "kind": "cta",
+      "material": true,
+      "numeric_delta": false,
+      "op": "removed",
+      "score": 1.1,
+      "section_label": "Simple, transparent pricing > Workspace plans > Free",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "",
+      "before_text": "\u20ac6 per user / month",
+      "chunk_id": "c24",
+      "keyword_delta": true,
+      "keywords_added": [],
+      "keywords_removed": [
+        "per user"
+      ],
+      "kind": "price",
+      "material": true,
+      "numeric_delta": true,
+      "op": "removed",
+      "score": 2.0,
+      "section_label": "Simple, transparent pricing > Workspace plans > Pro",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "",
+      "before_text": "Unlimited users",
+      "chunk_id": "c25",
+      "keyword_delta": true,
+      "keywords_added": [],
+      "keywords_removed": [
+        "unlimited"
+      ],
+      "kind": "bullet",
+      "material": true,
+      "numeric_delta": false,
+      "op": "removed",
+      "score": 0.9,
+      "section_label": "Simple, transparent pricing > Workspace plans > Pro",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "Enterprise",
+      "before_text": "",
+      "chunk_id": "c26",
+      "keyword_delta": true,
+      "keywords_added": [
+        "enterprise"
+      ],
+      "keywords_removed": [],
+      "kind": "heading",
+      "material": true,
+      "numeric_delta": false,
+      "op": "added",
+      "score": 1.1,
+      "section_label": "Simple, transparent pricing > Workspace plans > Enterprise",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "Custom pricing",
+      "before_text": "",
+      "chunk_id": "c27",
+      "keyword_delta": false,
+      "keywords_added": [],
+      "keywords_removed": [],
+      "kind": "price",
+      "material": true,
+      "numeric_delta": false,
+      "op": "added",
+      "score": 1.0,
+      "section_label": "Simple, transparent pricing > Workspace plans > Enterprise",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "SSO/SAML and SCIM",
+      "before_text": "",
+      "chunk_id": "c28",
+      "keyword_delta": true,
+      "keywords_added": [
+        "saml",
+        "scim",
+        "sso"
+      ],
+      "keywords_removed": [],
+      "kind": "bullet",
+      "material": true,
+      "numeric_delta": false,
+      "op": "added",
+      "score": 0.9,
+      "section_label": "Simple, transparent pricing > Workspace plans > Enterprise",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "Start 14-day trial",
+      "before_text": "Start free trial",
+      "chunk_id": "c29",
+      "keyword_delta": true,
+      "keywords_added": [],
+      "keywords_removed": [
+        "free"
+      ],
+      "kind": "cta",
+      "material": true,
+      "numeric_delta": true,
+      "op": "modified",
+      "score": 1.2059,
+      "section_label": "Simple, transparent pricing > Workspace plans > Pro",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "SOC 2 Type II report",
+      "before_text": "",
+      "chunk_id": "c30",
+      "keyword_delta": true,
+      "keywords_added": [
+        "soc 2"
+      ],
+      "keywords_removed": [],
+      "kind": "bullet",
+      "material": true,
+      "numeric_delta": true,
+      "op": "added",
+      "score": 1.5,
+      "section_label": "Simple, transparent pricing > Workspace plans > Enterprise",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "Dedicated CSM",
+      "before_text": "",
+      "chunk_id": "c31",
+      "keyword_delta": false,
+      "keywords_added": [],
+      "keywords_removed": [],
+      "kind": "bullet",
+      "material": true,
+      "numeric_delta": false,
+      "op": "added",
+      "score": 0.5,
+      "section_label": "Simple, transparent pricing > Workspace plans > Enterprise",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "99.9% uptime SLA",
+      "before_text": "",
+      "chunk_id": "c32",
+      "keyword_delta": true,
+      "keywords_added": [
+        "sla",
+        "uptime"
+      ],
+      "keywords_removed": [],
+      "kind": "bullet",
+      "material": true,
+      "numeric_delta": true,
+      "op": "added",
+      "score": 1.5,
+      "section_label": "Simple, transparent pricing > Workspace plans > Enterprise",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "Contact sales",
+      "before_text": "",
+      "chunk_id": "c33",
+      "keyword_delta": true,
+      "keywords_added": [
+        "contact sales"
+      ],
+      "keywords_removed": [],
+      "kind": "cta",
+      "material": true,
+      "numeric_delta": false,
+      "op": "added",
+      "score": 1.1,
+      "section_label": "Simple, transparent pricing > Workspace plans > Enterprise",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "",
+      "before_text": "Yes - Cadenza HQ is free forever for teams of up to 10 users.",
+      "chunk_id": "c34",
+      "keyword_delta": true,
+      "keywords_added": [],
+      "keywords_removed": [
+        "free",
+        "free forever"
+      ],
+      "kind": "price",
+      "material": true,
+      "numeric_delta": true,
+      "op": "removed",
+      "score": 2.0,
+      "section_label": "Simple, transparent pricing > Frequently asked questions > Is there a free plan?",
+      "url": "https://cadenzahq.example/pricing"
+    },
+    {
+      "after_text": "We offer a 14-day free trial on all plans. There is no free plan.",
+      "before_text": "",
+      "chunk_id": "c35",
+      "keyword_delta": true,
+      "keywords_added": [
+        "free",
+        "trial"
+      ],
+      "keywords_removed": [],
+      "kind": "price",
+      "material": true,
+      "numeric_delta": true,
+      "op": "added",
+      "score": 2.0,
+      "section_label": "Simple, transparent pricing > Frequently asked questions > Is there a free plan?",
+      "url": "https://cadenzahq.example/pricing"
+    }
+  ],
+  "material_chunk_ids": [
+    "c02",
+    "c03",
+    "c04",
+    "c05",
+    "c06",
+    "c07",
+    "c08",
+    "c10",
+    "c11",
+    "c12",
+    "c13",
+    "c14",
+    "c15",
+    "c16",
+    "c17",
+    "c19",
+    "c20",
+    "c21",
+    "c22",
+    "c23",
+    "c24",
+    "c25",
+    "c26",
+    "c27",
+    "c28",
+    "c29",
+    "c30",
+    "c31",
+    "c32",
+    "c33",
+    "c34",
+    "c35"
+  ],
+  "noise_report": {
+    "E1": 4,
+    "E2": 2,
+    "E3": 2,
+    "N10": 1
+  },
+  "raw_changed_blocks": 44,
+  "short_circuit": false
+}

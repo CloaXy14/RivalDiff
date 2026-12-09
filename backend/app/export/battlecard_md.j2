@@ -1,0 +1,108 @@
+{%- set a = audit if audit is defined else {
+  "run_id": run_id | default(""),
+  "mode": mode | default(""),
+  "state_at_export": state_at_export | default(""),
+  "exported_at": exported_at | default(""),
+  "inputs": inputs | default({}),
+  "ai_findings": ai_findings | default([]),
+  "human_decisions": human_decisions | default([]),
+  "outputs": outputs | default({
+    "battlecard": battlecard | default([]),
+    "copy_suggestions": copy_suggestions | default([]),
+    "founder_to_confirm": founder_to_confirm | default([])
+  })
+} -%}
+{%- set inputs_obj = a.inputs | default({}) -%}
+{%- set pos = inputs_obj.positioning | default({}) -%}
+{%- set comp_name = competitor_name | default(inputs_obj.competitor_name | default("Competitor")) -%}
+{%- set out = a.outputs | default({}) -%}
+{%- set battlecards = out.battlecard | default([]) if out else [] -%}
+{%- set copies = out.copy_suggestions | default([]) if out else [] -%}
+{%- set confirmations = out.founder_to_confirm | default([]) if out else [] -%}
+# RivalDiff Battlecard & Copy Pack — {{ comp_name }}
+
+Run `{{ a.run_id }}` · mode: {{ a.mode }} · state: `{{ a.state_at_export }}` · exported {{ a.exported_at }}
+{% if pos.product_name %}
+Product: **{{ pos.product_name }}** — {{ pos.key_differentiator | default("") }}
+{% endif %}
+
+> Note: Unreviewed drafts remain marked **DRAFT (pending review)**. Total LLM runtime cost: €0.00 (free tier).
+
+## Competitor Battlecards
+{% if battlecards %}
+{% for item in battlecards %}
+{%- set entry = item.entry | default(item) -%}
+{%- set sid = entry.signal_id | default("") -%}
+{%- set cit = item.verified_citation | default({}) -%}
+{%- set dec = (a.human_decisions | selectattr("signal_id", "equalto", sid) | first) | default(none) -%}
+{%- set sig = (a.ai_findings | selectattr("signal_id", "equalto", sid) | first) | default(none) -%}
+{%- set status = item.review_status | default("pending") -%}
+{%- set gen = item.generator | default("llm") -%}
+### {{ entry.competitor_move | default("Battlecard Entry") }} (`{{ sid }}`)
+- **Status:** {% if status == "pending" %}DRAFT — pending founder review{% else %}{{ status | upper }}{% endif %} · **Stance:** `{{ entry.stance_applied | default(item.founder_stance | default("—")) }}` · **Generator:** `{{ gen }}`
+- **Because you decided:** "{{ item.founder_rationale | default(dec.rationale if dec else "—") }}"
+
+#### Verified Citations
+{% if cit %}
+- **Source:** {{ cit.source_url | default("—") }} · `{{ cit.section_label | default("—") }}`
+- **Before:** "{{ cit.before_quote | default("") }}" (`{{ cit.before_verification | default("unknown") }}`)
+- **After:** "{{ cit.after_quote | default("") }}" (`{{ cit.after_verification | default("unknown") }}`)
+{% elif sig %}
+{%- set llm = sig.llm | default(sig) -%}
+- **Source:** {{ sig.source_url | default("—") }} · `{{ sig.section_label | default("—") }}`
+- **Before:** "{{ llm.before_quote | default("") }}" (`{{ sig.before_verification | default("unknown") }}`)
+- **After:** "{{ llm.after_quote | default("") }}" (`{{ sig.after_verification | default("unknown") }}`)
+{% else %}
+- No verified citation attached.
+{% endif %}
+
+#### Talk Track
+{% for bullet in entry.talk_track | default([]) %}
+- {{ bullet }}
+{% endfor %}
+
+- **Likely objection:** "{{ entry.likely_objection | default("—") }}"
+- **Objection response:** "{{ entry.objection_response | default("—") }}"
+- **Stance risk:** {{ entry.stance_risk | default("—") }}
+{% if item.flags %}
+- **Flags:** {% for f in item.flags %}`{{ f.code }}` ({{ f.detail }}){% if not loop.last %}; {% endif %}{% endfor %}
+{% endif %}
+{% if item.edited_text %}
+- **Founder edited note:** {{ item.edited_text }}
+{% endif %}
+
+{% endfor %}
+{% else %}
+No battlecard entries available.
+{% endif %}
+
+## Copy Suggestions
+{% if copies %}
+{% for item in copies %}
+{%- set sug = item.suggestion | default(item) -%}
+{%- set sid = sug.signal_id | default("") -%}
+{%- set dec = (a.human_decisions | selectattr("signal_id", "equalto", sid) | first) | default(none) -%}
+{%- set status = item.review_status | default("pending") -%}
+{%- set gen = item.generator | default("llm") -%}
+### {{ sug.placement | default("copy") }} (`{{ sid }}`) — {% if status == "pending" %}DRAFT (pending review){% else %}{{ status | upper }}{% endif %}
+- **Generator:** `{{ gen }}`
+{% if dec %}
+- **Because you decided:** "{{ dec.rationale | default("—") }}" (stance: `{{ dec.stance | default("—") }}`)
+{% endif %}
+- **Draft copy:** "{{ item.edited_text or sug.draft_text | default("") }}"
+- **Why this supports stance:** {{ sug.why_this_supports_stance | default("—") }}
+{% if item.flags %}
+- **Flags:** {% for f in item.flags %}`{{ f.code }}` ({{ f.detail }}){% if not loop.last %}; {% endif %}{% endfor %}
+{% endif %}
+
+{% endfor %}
+{% else %}
+No copy suggestions available.
+{% endif %}
+
+{% if confirmations %}
+## Founder To Confirm
+{% for check in confirmations %}
+- [ ] {{ check }}
+{% endfor %}
+{% endif %}

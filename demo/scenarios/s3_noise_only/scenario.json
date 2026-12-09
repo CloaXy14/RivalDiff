@@ -1,0 +1,41 @@
+{
+  "id": "s3_noise_only",
+  "title": "Noisy non-material change",
+  "description": "Pulsegrid changes in 11 places—footer year, cookie banner, UTC status timestamp, relative deploy time, smart quotes, whitespace, UTM parameters, nav link order, CSRF token, hashed script bundle, and en-dash—with zero material signal.",
+  "competitor_name": "Pulsegrid",
+  "urls": [
+    "https://pulsegrid.example/"
+  ],
+  "positioning": {
+    "product_name": "Tallyflow",
+    "positioning": "Tallyflow turns async Slack check-ins into client-ready weekly progress reports for remote agencies. Agencies stop writing status emails by hand, and clients see progress every Friday.",
+    "icp": "Operations leads at remote digital agencies with 10–50 people in Europe.",
+    "key_differentiator": "Automatic client-facing reports from team check-ins, on flat agency pricing (€49/month up to 25 members, no per-seat fees)."
+  },
+  "snapshots": {
+    "https://pulsegrid.example/": {
+      "t_minus_1": "t_minus_1.html",
+      "t0": "t0.html",
+      "t_minus_1_captured_at": "2026-11-30T09:00:00Z",
+      "t0_captured_at": "2026-12-07T09:00:00Z"
+    }
+  },
+  "expected": {
+    "short_circuit": true,
+    "must_detect": [],
+    "must_suppress": [
+      "Footer copyright year 2025 to 2026 (E2/N01)",
+      "Cookie banner wording and buttons (E3)",
+      "Status UTC clock time 09:42 UTC to 17:15 UTC (N04)",
+      "Last deployed relative timestamp 14 minutes ago to 2 hours ago (N07)",
+      "H1 curly quotes vs straight quotes (§4.2/N08)",
+      "Paragraph double space and line break (§4.2 normalize)",
+      "CTA UTM tracking params and minor wording tweak Get started free vs Get started for free (N09 + score 0.08)",
+      "Nav link reorder Features · Pricing · Changelog · Blog (score < 0.45)",
+      "Hidden CSRF input token rotation (E1)",
+      "Hashed script bundle filename rotation (E1)",
+      "Release note en-dash vs ASCII hyphen (§4.2 dashes)"
+    ]
+  },
+  "replay": null
+}

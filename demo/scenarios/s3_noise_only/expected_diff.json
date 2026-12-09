@@ -1,0 +1,47 @@
+{
+  "chunks": [
+    {
+      "after_text": "Features \u00b7 Changelog \u00b7 Pricing \u00b7 Blog",
+      "before_text": "Features \u00b7 Pricing \u00b7 Changelog \u00b7 Blog",
+      "chunk_id": "c01",
+      "keyword_delta": false,
+      "keywords_added": [],
+      "keywords_removed": [],
+      "kind": "nav",
+      "material": false,
+      "numeric_delta": false,
+      "op": "modified",
+      "score": 0.0811,
+      "section_label": "Page top",
+      "url": "https://pulsegrid.example/"
+    },
+    {
+      "after_text": "Get started for free",
+      "before_text": "Get started free",
+      "chunk_id": "c02",
+      "keyword_delta": false,
+      "keywords_added": [],
+      "keywords_removed": [],
+      "kind": "cta",
+      "material": false,
+      "numeric_delta": false,
+      "op": "modified",
+      "score": 0.0778,
+      "section_label": "\"Standups that don't interrupt\"",
+      "url": "https://pulsegrid.example/"
+    }
+  ],
+  "material_chunk_ids": [],
+  "noise_report": {
+    "E1": 2,
+    "E2": 1,
+    "E3": 1,
+    "N01": 1,
+    "N04": 1,
+    "N07": 1,
+    "N09": 1,
+    "normalize": 3
+  },
+  "raw_changed_blocks": 13,
+  "short_circuit": true
+}

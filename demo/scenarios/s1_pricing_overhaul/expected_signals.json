@@ -1,0 +1,54 @@
+{
+  "scenario_id": "s1_pricing_overhaul",
+  "min_groups_matched": 3,
+  "expected_groups": [
+    {
+      "group_id": "pricing_shift_team_scale",
+      "change_type": "pricing_shift",
+      "severity_estimate": "high",
+      "keywords_hint": [
+        "€8",
+        "€10",
+        "€15",
+        "€18",
+        "25%",
+        "per user"
+      ],
+      "description": "Team plan price raised from €8 to €10 per user/month, Business/Scale raised from €15 to €18 per user/month, and annual discount increased from 20% to 25%."
+    },
+    {
+      "group_id": "packaging_change_tiers",
+      "change_type": "packaging_change",
+      "severity_estimate": "medium",
+      "keywords_hint": [
+        "3 users",
+        "Starter",
+        "€5",
+        "Scale"
+      ],
+      "description": "Free tier capped at 3 users instead of 5, a new €5/user Starter tier added to bridge the gap, and Business renamed to Scale."
+    },
+    {
+      "group_id": "feature_claim_ai_client_reports",
+      "change_type": "feature_claim",
+      "severity_estimate": "high",
+      "keywords_hint": [
+        "AI client reports",
+        "beta"
+      ],
+      "description": "Checkwise added 'AI client reports (beta)' to the Team tier, directly overlapping with Tallyflow's core client-reporting differentiator."
+    },
+    {
+      "group_id": "icp_pivot_upmarket",
+      "change_type": "icp_pivot",
+      "severity_estimate": "medium",
+      "keywords_hint": [
+        "Scale",
+        "SSO",
+        "SAML",
+        "Talk to sales"
+      ],
+      "description": "Top tier moves upmarket with SSO (SAML), audit logs, and a gated 'Talk to sales' CTA instead of self-serve trial."
+    }
+  ]
+}

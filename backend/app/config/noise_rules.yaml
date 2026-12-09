@@ -1,0 +1,47 @@
+rules:
+  - id: N07
+    name: last_updated
+    replacement: "<UPDATED>"
+    patterns:
+      - "^(?:last\\s+(?:updated|deployed|modified)|updated|mis\\s+[àa]\\s+jour)\\b.*$"
+  - id: N01
+    name: copyright
+    replacement: "©YEAR"
+    patterns:
+      - "©\\s?(?:\\d{4}\\s?-\\s?)?\\d{4}"
+      - "\\bcopyright\\s(?:\\d{4}\\s?-\\s?)?\\d{4}"
+  - id: N02
+    name: abs_dates
+    replacement: "<DATE>"
+    patterns:
+      - "\\b\\d{4}-\\d{2}-\\d{2}(?:T[\\d:.]+Z?)?\\b"
+      - "\\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?\\s+\\d{1,2},?\\s+\\d{4}\\b"
+      - "\\b\\d{1,2}\\s+(?:janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre)\\s+\\d{4}\\b"
+  - id: N03
+    name: relative_time
+    replacement: "<RELTIME>"
+    patterns:
+      - "\\b\\d+\\s+(?:seconds?|minutes?|mins?|hours?|days?|weeks?)\\s+ago\\b"
+      - "\\bil y a \\d+\\s+\\w+"
+      - "\\b(?:just now|yesterday|today)\\b"
+  - id: N04
+    name: clock_times
+    replacement: "<TIME>"
+    patterns:
+      - "\\b\\d{1,2}:\\d{2}(?::\\d{2})?\\s?(?:am|pm|utc|cet|cest|gmt)?\\b"
+  - id: N05
+    name: ids_and_hashes
+    replacement: "<ID>"
+    patterns:
+      - "\\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\b"
+      - "\\b[0-9a-f]{16,}\\b"
+  - id: N06
+    name: live_counters
+    replacement: "<LIVECOUNT>"
+    patterns:
+      - "\\b\\d+(?:[.,\\s]\\d{3})*\\s+(?:people|users|teams)\\s+(?:online|viewing|right now)\\b"
+  - id: N09
+    name: tracking_params
+    replacement: ""
+    patterns:
+      - "[?&](?:utm_[a-z0-9_]+|ref|gclid|fbclid|sessionid|sid)=[^&\\s]+"

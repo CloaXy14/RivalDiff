@@ -1,0 +1,145 @@
+{%- set a = audit if audit is defined else {
+  "run_id": run_id | default(""),
+  "app_version": app_version | default("0.1.0"),
+  "git_sha": git_sha | default(""),
+  "mode": mode | default(""),
+  "scenario_id": scenario_id | default(none),
+  "state_at_export": state_at_export | default(""),
+  "created_at": created_at | default(""),
+  "exported_at": exported_at | default(""),
+  "inputs": inputs | default({}),
+  "snapshots": snapshots | default([]),
+  "diff": diff | default({}),
+  "ai_findings": ai_findings | default([]),
+  "human_decisions": human_decisions | default([]),
+  "outputs": outputs | default(none),
+  "llm_usage": llm_usage | default({}),
+  "frugality": frugality | default({}),
+  "cognitive_metrics": cognitive_metrics | default({}),
+  "events": events | default([]),
+  "chain_head": chain_head | default("")
+} -%}
+{%- set inputs_obj = a.inputs | default({}) -%}
+{%- set pos = inputs_obj.positioning | default({}) -%}
+{%- set scenario = a.scenario_id | default(inputs_obj.scenario_id | default(none)) -%}
+# RivalDiff Decision Audit Log — run {{ a.run_id }} (mode: {{ a.mode }}{% if scenario %} · {{ scenario }}{% endif %})
+
+Exported {{ a.exported_at }} · state `{{ a.state_at_export }}` · app v{{ a.app_version }}{% if a.git_sha %} (git {{ a.git_sha }}){% endif %} · chain head `{{ a.chain_head }}` ✓
+
+## Inputs
+- **Competitor:** {{ inputs_obj.competitor_name | default("—") }}
+- **Founder product:** {{ pos.product_name | default("—") }}
+- **Positioning:** {{ pos.positioning | default("—") }}
+- **ICP:** {{ pos.icp | default("—") }}
+- **Key differentiator:** {{ pos.key_differentiator | default("—") }}
+- **Baseline source:** {{ inputs_obj.baseline_source | default("—") }}
+- **URLs:** {% if inputs_obj.urls %}{{ inputs_obj.urls | join(", ") }}{% else %}—{% endif %}
+
+## Snapshots
+{% if a.snapshots %}
+| URL | Role | Source | SHA-256 (text) | robots.txt |
+|---|---|---|---|---|
+{% for snap in a.snapshots %}
+| {{ snap.url }} | {{ snap.role }} | {{ snap.source }} | `{{ snap.text_sha256[:12] }}` | {% if snap.robots_allowed is sameas true %}allowed{% elif snap.robots_allowed is sameas false %}disallowed{% else %}n/a{% endif %} |
+{% endfor %}
+{% else %}
+No snapshots recorded.
+{% endif %}
+
+## Diff
+{%- set diff_obj = a.diff | default({}) -%}
+{%- set noise = diff_obj.noise_report | default({}) -%}
+{%- set mat_chunks = diff_obj.material_chunks | default([]) %}
+{{ diff_obj.raw_changed_blocks | default(0) }} raw edits → {{ noise.suppressed_count | default(0) }} cosmetic suppressed → {{ mat_chunks | length }} material chunks. Threshold {{ diff_obj.threshold | default(0.45) }}.{% if diff_obj.short_circuit %} **Short-circuited (no material change, 0 LLM tokens).**{% endif %}
+
+{% if noise.by_rule %}
+Suppressed noise rules: {% for rule_id, count in noise.by_rule.items() %}`{{ rule_id }}` ×{{ count }}{% if not loop.last %}, {% endif %}{% endfor %}.
+{% endif %}
+
+## Signals & Founder Decisions
+{% if a.ai_findings %}
+{% for sig in a.ai_findings %}
+{%- set sid = sig.signal_id | default(sig.id | default("unknown")) -%}
+{%- set llm = sig.llm | default(sig) -%}
+{%- set counter = llm.counter_interpretation | default({}) -%}
+{%- set dec = (a.human_decisions | selectattr("signal_id", "equalto", sid) | first) | default(none) -%}
+### Signal {{ sid }} — {{ llm.headline | default("Untitled signal") }} ({{ llm.change_type | default("unknown") }} · AI: {{ llm.severity_estimate | default("unknown") }})
+- **Source:** {{ sig.source_url | default(llm.source_url | default("—")) }} · `{{ sig.section_label | default(llm.section_label | default("—")) }}`
+- **Before:** "{{ llm.before_quote | default("") }}" ({{ sig.before_verification | default("unknown") }})
+- **After:** "{{ llm.after_quote | default("") }}" ({{ sig.after_verification | default("unknown") }})
+- **Grounded:** {{ "yes" if sig.grounded else "no" }} · **Model confidence:** {{ "%.2f" | format(llm.confidence_score | default(0.0)) }} (self-reported) · **Evidence strength:** {{ "%.2f" | format(sig.evidence_strength | default(0.0)) }} ({{ sig.evidence_label | default("weak") }}){% if sig.overconfident %} · ⚠ Overconfident{% endif %}
+- **Provider / Model:** {{ sig.provider | default("—") }} / {{ sig.model | default("—") }}{% if sig.replayed %} (replayed){% endif %}{% if sig.founder_created %} (founder-promoted){% endif %}
+{% if counter %}
+- **Why you might ignore this ({{ counter.alternative_explanation | default("other") }}):** {{ counter.why_you_might_ignore_this | default("—") }}
+- **Confirm by:** {{ counter.evidence_that_would_confirm | default("—") }}
+{% endif %}
+{% if dec %}
+- **Founder gut:** {% if dec.gut_skipped %}Skipped{% else %}{{ dec.gut_verdict | default("—") }}{% endif %} → **Final:** {{ dec.verdict | default("pending") }}{% if dec.stance %} · **Stance:** {{ dec.stance }}{% endif %}
+- **Rationale:** "{{ dec.rationale | default("—") }}"
+- **Time on signal:** {{ dec.time_on_signal_ms | default(0) }} ms · **Manually verified quote:** {{ "yes" if dec.manually_verified_quote else "no" }}
+{% if dec.override_change_type or dec.override_severity %}
+- **Overrides:** change_type={{ dec.override_change_type | default("unchanged") }}, severity={{ dec.override_severity | default("unchanged") }}
+{% endif %}
+{% else %}
+- **Decision:** Pending (not yet decided)
+{% endif %}
+
+{% endfor %}
+{% else %}
+No signals recorded.
+{% endif %}
+
+## Outputs & Drafts
+{% if a.outputs %}
+{%- set battlecards = a.outputs.battlecard | default([]) -%}
+{%- set copies = a.outputs.copy_suggestions | default([]) -%}
+### Battlecard Entries ({{ battlecards | length }})
+{% if battlecards %}
+{% for item in battlecards %}
+{%- set entry = item.entry | default(item) -%}
+- **[{{ item.review_status | default("pending") }} | {{ item.generator | default("llm") }}]** `{{ entry.signal_id | default("") }}` ({{ entry.stance_applied | default("") }}): {{ entry.competitor_move | default("") }}{% if item.flags %} — Flags: {{ item.flags | map(attribute="code") | join(", ") }}{% endif %}
+{% if item.edited_text %}
+  - Edited text: {{ item.edited_text }}
+{% endif %}
+{% endfor %}
+{% else %}
+None.
+{% endif %}
+
+### Copy Suggestions ({{ copies | length }})
+{% if copies %}
+{% for item in copies %}
+{%- set sug = item.suggestion | default(item) -%}
+- **[{{ item.review_status | default("pending") }} | {{ item.generator | default("llm") }}]** `{{ sug.signal_id | default("") }}` ({{ sug.placement | default("") }}): "{{ item.edited_text or sug.draft_text | default("") }}"{% if item.flags %} — Flags: {{ item.flags | map(attribute="code") | join(", ") }}{% endif %}
+{% endfor %}
+{% else %}
+None.
+{% endif %}
+{% else %}
+No synthesis outputs generated at export time.
+{% endif %}
+
+## Frugality & Cognitive Metrics
+{%- set frug = a.frugality | default({}) -%}
+{%- set cog = a.cognitive_metrics | default({}) %}
+- **Naive tokens (clean text / raw HTML):** {{ frug.naive_tokens_clean | default(0) }} / {{ frug.naive_tokens_raw_html | default(0) }}
+- **Diff prompt tokens (est.):** {{ frug.diff_prompt_tokens_est | default(0) }} (saved {{ "%.1f" | format((frug.saved_pct_clean | default(0.0)) * 100) }}% vs clean, {{ "%.1f" | format((frug.saved_pct_raw | default(0.0)) * 100) }}% vs raw HTML)
+- **Cognitive metrics:** total={{ cog.signals_total | default(0) }}, gut→final changed={{ cog.gut_final_changed | default(0) }}, gut skipped={{ cog.gut_skipped | default(0) }}, overrides={{ cog.overrides | default(0) }}, unverified overrides={{ cog.unverified_overrides | default(0) }}, mean time/signal={{ cog.mean_time_per_signal_ms | default(0) }} ms
+
+## LLM Usage
+{%- set usage = a.llm_usage | default({}) -%}
+{%- set calls = usage.calls | default([]) %}
+{% if calls %}
+| Call | Attempt | Provider / Model | Status | In | Out | Reasoning | Source | Latency |
+|---|---|---|---|---|---|---|---|---|
+{% for call in calls %}
+| {{ call.call_no }} | {{ call.attempt }} | {{ call.provider }} / {{ call.model }} | {{ call.status }}{% if call.chaos_injected %} (chaos){% endif %}{% if call.replayed %} (replay){% endif %} | {{ call.prompt_tokens | default(0) }} | {{ call.completion_tokens | default(0) }} | {{ call.reasoning_tokens | default(0) }} | {{ call.tokens_source | default("provider") }} | {{ call.latency_ms | default(0) }} ms |
+{% endfor %}
+{% else %}
+No LLM calls recorded.
+{% endif %}
+Total cost: €{{ "%.2f" | format(usage.cost_eur | default(0.0)) }} (free tier)
+
+## Audit Chain
+- **Events:** {{ a.events | length }}
+- **Chain head:** `{{ a.chain_head }}`

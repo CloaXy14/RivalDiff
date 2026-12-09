@@ -1,0 +1,52 @@
+{
+  "id": "s2_enterprise_pivot",
+  "title": "Freemium removal and enterprise pivot",
+  "description": "Cadenza HQ drops its Free tier, raises Pro from €6 to €9 billed annually with a 10-seat minimum, launches a Custom pricing Enterprise tier with SSO/SCIM/SOC 2, and rewrites its homepage for enterprise operations teams.",
+  "competitor_name": "Cadenza HQ",
+  "urls": [
+    "https://cadenzahq.example/",
+    "https://cadenzahq.example/pricing"
+  ],
+  "positioning": {
+    "product_name": "Tallyflow",
+    "positioning": "Tallyflow turns async Slack check-ins into client-ready weekly progress reports for remote agencies. Agencies stop writing status emails by hand, and clients see progress every Friday.",
+    "icp": "Operations leads at remote digital agencies with 10–50 people in Europe.",
+    "key_differentiator": "Automatic client-facing reports from team check-ins, on flat agency pricing (€49/month up to 25 members, no per-seat fees)."
+  },
+  "snapshots": {
+    "https://cadenzahq.example/": {
+      "t_minus_1": "home_t_minus_1.html",
+      "t0": "home_t0.html",
+      "t_minus_1_captured_at": "2026-11-30T09:00:00Z",
+      "t0_captured_at": "2026-12-07T09:00:00Z"
+    },
+    "https://cadenzahq.example/pricing": {
+      "t_minus_1": "pricing_t_minus_1.html",
+      "t0": "pricing_t0.html",
+      "t_minus_1_captured_at": "2026-11-30T09:00:00Z",
+      "t0_captured_at": "2026-12-07T09:00:00Z"
+    }
+  },
+  "expected": {
+    "short_circuit": false,
+    "must_detect": [
+      "Homepage H1 changed from small teams async standup tool to enterprise operations platform",
+      "Homepage subhead dropped Free forever for teams up to 10 in favor of enterprise-grade security",
+      "Homepage primary CTA shifted from Start free — no credit card to Book a demo",
+      "Social proof expanded to highlight 40 Fortune 500 companies",
+      "Enterprise bullets added: SOC 2 Type II certified and SSO/SAML and SCIM provisioning",
+      "Built for startups section replaced by Built for scale with dedicated CSM and 99.9% uptime SLA",
+      "Pricing Free plan removed completely",
+      "Pricing Pro raised from €6 per user / month to €9 per user / month, billed annually with Minimum 10 seats",
+      "Pricing Enterprise tier added with Custom pricing and Contact sales",
+      "FAQ 'Is there a free plan?' updated to state there is no free plan"
+    ],
+    "must_suppress": [
+      "Header nav link additions Solutions and Customers (score < 0.45)",
+      "Footer copyright year 2025 to 2026 (E2/N01)",
+      "Cookie banner copy and button labels (E3)",
+      "CSRF token and hashed script bundle (E1)"
+    ]
+  },
+  "replay": "replay_call1.json"
+}

@@ -1,0 +1,1 @@
+"""RivalDiff backend application package."""

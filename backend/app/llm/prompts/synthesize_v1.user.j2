@@ -1,0 +1,15 @@
+<founder_positioning>
+Product: {{ p.product_name }} | Positioning: {{ p.positioning }} | ICP: {{ p.icp }} | Key differentiator: {{ p.key_differentiator }}
+</founder_positioning>
+<competitor name="{{ competitor_name }}"/>
+<approved_signals>
+{% for s in approved %}
+<signal id="{{ s.signal_id }}" change_type="{{ s.effective_change_type }}" severity="{{ s.effective_severity }}">
+  <headline>{{ s.headline }}</headline>
+  <verified_quote side="before">{{ s.before_quote }}</verified_quote>
+  <verified_quote side="after">{{ s.after_quote }}</verified_quote>
+  <founder_stance>{{ s.stance }}</founder_stance>
+  <founder_rationale>{{ s.rationale }}</founder_rationale>
+</signal>
+{% endfor %}
+</approved_signals>

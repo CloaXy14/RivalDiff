@@ -1,0 +1,126 @@
+policy:
+  allowed_tiers: [free, open_weight_local]
+  denied_base_urls: ["api.openai.com", "api.anthropic.com"]
+  require_openrouter_free_suffix: true
+  router_deadline_seconds: 60
+  max_attempts_per_call: 8
+
+providers:
+  - id: groq_gpt_oss_120b
+    kind: openai_compat
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-120b
+    tier: free
+    price_per_mtok_eur: 0
+    key_env: GROQ_API_KEY
+    params:
+      temperature: 0.2
+      reasoning_effort: low
+      seed: 42
+    json_mode: response_format_json_object
+    limits:
+      rpm: 30
+      tpm: 8000
+      rpd: 1000
+      checked_at: unverified_default
+
+  - id: gemini_25_flash_lite
+    kind: gemini
+    base_url: https://generativelanguage.googleapis.com/v1beta
+    model: gemini-2.5-flash-lite
+    tier: free
+    price_per_mtok_eur: 0
+    key_env: GEMINI_API_KEY
+    params:
+      temperature: 0.2
+    json_mode: response_mime_type_json
+    limits:
+      rpm: 15
+      tpm: 250000
+      rpd: 1000
+      checked_at: unverified_default
+
+  - id: gemini_25_flash
+    kind: gemini
+    base_url: https://generativelanguage.googleapis.com/v1beta
+    model: gemini-2.5-flash
+    tier: free
+    price_per_mtok_eur: 0
+    key_env: GEMINI_API_KEY
+    params:
+      temperature: 0.2
+      thinking_budget: 0
+    json_mode: response_mime_type_json
+    limits:
+      rpm: 10
+      tpm: 250000
+      rpd: 250
+      checked_at: unverified_default
+
+  - id: groq_qwen3_32b
+    kind: openai_compat
+    base_url: https://api.groq.com/openai/v1
+    model: qwen/qwen3-32b
+    tier: free
+    price_per_mtok_eur: 0
+    key_env: GROQ_API_KEY
+    params:
+      temperature: 0.2
+      reasoning_effort: none
+      seed: 42
+    json_mode: response_format_json_object
+    limits:
+      rpm: 60
+      tpm: 6000
+      rpd: 1000
+      checked_at: unverified_default
+
+  - id: openrouter_free
+    kind: openai_compat
+    base_url: https://openrouter.ai/api/v1
+    model: meta-llama/llama-3.3-70b-instruct:free
+    tier: free
+    price_per_mtok_eur: 0
+    key_env: OPENROUTER_API_KEY
+    optional: true
+    json_mode: response_format_json_object
+    params:
+      temperature: 0.2
+    limits:
+      rpm: 20
+      tpm: 50000
+      rpd: 50
+      checked_at: unverified_default
+
+  - id: ollama_local
+    kind: openai_compat
+    base_url_env: OLLAMA_BASE_URL
+    model: qwen3:8b
+    tier: open_weight_local
+    price_per_mtok_eur: 0
+    optional: true
+    self_host_only: true
+    json_mode: response_format_json_object
+    params:
+      temperature: 0.2
+    limits:
+      rpm: 60
+      tpm: 100000
+      rpd: 100000
+      checked_at: unverified_default
+
+chains:
+  classify:
+    - groq_gpt_oss_120b
+    - gemini_25_flash_lite
+    - gemini_25_flash
+    - groq_qwen3_32b
+    - openrouter_free
+    - ollama_local
+  synthesize:
+    - groq_gpt_oss_120b
+    - gemini_25_flash
+    - gemini_25_flash_lite
+    - groq_qwen3_32b
+    - openrouter_free
+    - ollama_local

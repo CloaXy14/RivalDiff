@@ -1,0 +1,65 @@
+{
+  "scenario_id": "s2_enterprise_pivot",
+  "min_groups_matched": 3,
+  "expected_groups": [
+    {
+      "group_id": "icp_pivot_enterprise",
+      "change_type": "icp_pivot",
+      "severity_estimate": "high",
+      "keywords_hint": [
+        "enterprise",
+        "Fortune 500",
+        "Book a demo",
+        "small teams"
+      ],
+      "description": "Homepage shifts positioning from small teams to enterprise operations teams with Fortune 500 social proof and a Book a demo primary CTA."
+    },
+    {
+      "group_id": "packaging_change_freemium_removal",
+      "change_type": "packaging_change",
+      "severity_estimate": "high",
+      "keywords_hint": [
+        "Free",
+        "Minimum 10 seats",
+        "Enterprise",
+        "no free plan"
+      ],
+      "description": "Free tier is removed on the pricing page and in the FAQ, Pro adds a 10-seat minimum, and a Custom pricing Enterprise tier launches."
+    },
+    {
+      "group_id": "pricing_shift_pro_annual",
+      "change_type": "pricing_shift",
+      "severity_estimate": "medium",
+      "keywords_hint": [
+        "€6",
+        "€9",
+        "billed annually"
+      ],
+      "description": "Pro pricing increases from €6 to €9 per user/month billed annually."
+    },
+    {
+      "group_id": "feature_claim_enterprise_security",
+      "change_type": "feature_claim",
+      "severity_estimate": "low",
+      "keywords_hint": [
+        "SOC 2",
+        "SSO",
+        "SAML",
+        "SCIM",
+        "SLA"
+      ],
+      "description": "Adds SOC 2 Type II certification, SSO/SAML, SCIM provisioning, and a 99.9% uptime SLA."
+    },
+    {
+      "group_id": "messaging_reframe_sales_assisted",
+      "change_type": "messaging_reframe",
+      "severity_estimate": "medium",
+      "keywords_hint": [
+        "Built for scale",
+        "No sales calls",
+        "customer success manager"
+      ],
+      "description": "Replaces 'Built for startups — No sales calls, ever' with 'Built for scale' and a dedicated customer success manager."
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+"""Golden diff regression tests."""
