@@ -111,7 +111,7 @@ flowchart LR
   Synth --> Audit["Draft Review & SHA-256<br/>Hash-Chained Audit Export"]
 ```
 
-1. **Stage 1 — Snapshot Ingest (`0` tokens):** Loads pre-validated `.example` scenario snapshots ([`demo_loader.py`](backend/app/ingest/demo_loader.py)) or extracts structured headings, paragraphs, list items, pricing rows, and CTAs while pruning mega-menus, footers, scripts, and cookie banners (`E1`–`E5` in [`extractor.py`](backend/app/ingest/extractor.py)). Live public URL SSRF, RFC 9309 `robots.txt`, and PII guards are scheduled for Phase 6.
+1. **Stage 1 — Snapshot Ingest (`0` tokens):** Loads pre-validated `.example` scenario snapshots ([`demo_loader.py`](backend/app/ingest/demo_loader.py)), fetches live public URLs behind SSRF hop-by-hop + DNS pinning guards ([`url_guard.py`](backend/app/ingest/url_guard.py)), RFC 9309 `robots.txt` checks ([`robots.py`](backend/app/ingest/robots.py)), zero-cookie/bot-wall-aware HTTP fetching ([`fetcher.py`](backend/app/ingest/fetcher.py)), or manual pasted HTML/text (up to `200 KB` per field), then extracts structured headings, paragraphs, list items, pricing rows, and CTAs while pruning mega-menus, footers, scripts, and cookie banners (`E1`–`E5` in [`extractor.py`](backend/app/ingest/extractor.py)) and scrubbing incidental PII ([`pii.py`](backend/app/ingest/pii.py)) before storage or LLM calls.
 2. **Stage 2 — Noise-Filtered Structural Diff (`0` tokens):** Normalizes punctuation, whitespace, dates, clocks, and UTM tracking ([`normalize.py`](backend/app/diff/normalize.py), [`noise.py`](backend/app/diff/noise.py)), aligns blocks deterministically ([`align.py`](backend/app/diff/align.py)), and scores materiality ([`materiality.py`](backend/app/diff/materiality.py)) against a `0.45` cutoff. If nothing material crosses `0.45`, the run stops cleanly at **0 LLM tokens**.
 3. **Stage 3 — Signal Classification & Verbatim Verification (Free LLM Call #1):** Sends only changed chunks inside `<competitor_data>` delimiters to the free-tier router ([`router.py`](backend/app/llm/router.py)), validates strict Pydantic JSON ([`schemas.py`](backend/app/llm/schemas.py)) including a required `"Why you might ignore this"` counter-interpretation, verifies every `before_quote` and `after_quote` against the source diff ([`verifier.py`](backend/app/llm/verifier.py)), and overwrites chunk provenance deterministically in Python.
 4. **Stage 4 — Mandatory Human Checkpoint: The Strategic Stance Gate (`0` tokens):** Transitions the state machine ([`state_machine.py`](backend/app/core/state_machine.py)) into `AWAITING_HUMAN_REVIEW`. Calling `POST /api/runs/{id}/synthesize` before every signal has a valid verdict, strategic stance (for material threats), and 20–280 character rationale returns **HTTP `409 Conflict`**. In the UI ([`Gate.tsx`](frontend/src/pages/Gate.tsx)), founders log a blind gut call first, inspect the AI claim beside the counter-interpretation, confirm any unverified quotes manually, and have no bulk `"Approve All"` shortcut.
@@ -171,14 +171,14 @@ cd backend && uv run pytest tests/unit/test_replay_prompt_hash.py && cd ..
 | **R1.3** | Development-time AI disclosure | Every dev-time AI assistant, model, target scope, and verification check is logged | [`docs/ai-disclosure.md`](docs/ai-disclosure.md) |
 | **R1.4** | Zero committed or logged secrets | Empty `.env.example`, `gitleaks` CI/pre-commit hooks, structlog secret redaction, and browser-memory-only BYOK keys | [`.env.example`](.env.example), [`redaction.py`](backend/app/core/redaction.py), [`byok.ts`](frontend/src/lib/byok.ts), [`test_redaction.py`](backend/tests/unit/test_redaction.py), [`byok.test.tsx`](frontend/src/tests/byok.test.tsx) |
 | **R2.1 & R2.2** | Mandatory human checkpoint + verbatim reasoning/citations | Hard server-side pause (`HTTP 409` before gate completion), blind-first gut capture, counter-interpretations, deterministic quote verifier, and unverified-quote gating | [`state_machine.py`](backend/app/core/state_machine.py), [`verifier.py`](backend/app/llm/verifier.py), [`Gate.tsx`](frontend/src/pages/Gate.tsx), [`test_gate_enforcement.py`](backend/tests/integration/test_gate_enforcement.py), [`gate.test.tsx`](frontend/src/tests/gate.test.tsx) |
-| **R3.1–R3.3** | GDPR, public B2B pages, `robots.txt`, synthetic fixtures | Synthetic `.example` fixtures shipped in repo; Phase 6 adds `url_guard.py`, RFC 9309 `robots.py`, `fetcher.py`, and `pii.py` before live web fetching is enabled | [`demo/scenarios/`](demo/scenarios), [`Phase.md`](Phase.md) (Phase 6) |
+| **R3.1–R3.3** | GDPR, public B2B pages, `robots.txt`, synthetic fixtures | Synthetic `.example` fixtures shipped in repo; live and pasted runs enforce `denylist.yaml`, hop-by-hop SSRF IP pinning (`url_guard.py`), RFC 9309 `robots.py`, zero-cookie `fetcher.py`, and pre-storage PII redaction (`pii.py`) | [`demo/scenarios/`](demo/scenarios), [`denylist.yaml`](backend/app/config/denylist.yaml), [`url_guard.py`](backend/app/ingest/url_guard.py), [`robots.py`](backend/app/ingest/robots.py), [`fetcher.py`](backend/app/ingest/fetcher.py), [`pii.py`](backend/app/ingest/pii.py) |
 | **R4.1 & R4.2** | Higher-ed 18+ team (2–4 students), built in window, third-party credits | Team roster + 18+ confirmation below; template and open-source licenses cataloged | [`#team`](#team), [`THIRD_PARTY.md`](THIRD_PARTY.md) |
 
 ---
 
 ## Crawling Policy
 
-RivalDiff only inspects public B2B product, pricing, positioning, and changelog pages at a founder's explicit request. When live public URL fetching is enabled (Phase 6 in [`Phase.md`](Phase.md)), RivalDiff operates under these hard bounds:
+RivalDiff only inspects public B2B product, pricing, positioning, and changelog pages at a founder's explicit request. For live public URL fetching, RivalDiff operates under these hard bounds:
 
 - **Honest identification:** Identifies itself as `RivalDiffBot/1.0 (+https://github.com/rivaldiff/rivaldiff#crawling-policy)` and never spoofs browser User-Agent strings.
 - **RFC 9309 `robots.txt` compliance:** Checks `https://<host>/robots.txt` before every fetch (`4xx` permits fetching per RFC 9309; `5xx`, timeouts, or `Disallow` rules block the URL and offer manual text paste instead).
@@ -203,14 +203,14 @@ RivalDiff/
 │   ├── Dockerfile          # Python 3.12-slim non-root container for API / Render free tier
 │   ├── app/
 │   │   ├── api/            # FastAPI routers: health, demo, runs, gate, synthesis
-│   │   ├── config/         # noise_rules.yaml, lexicon.yaml, llm_providers.yaml
+│   │   ├── config/         # noise_rules.yaml, lexicon.yaml, llm_providers.yaml, denylist.yaml
 │   │   ├── core/           # state_machine.py, orchestrator.py, audit.py, telemetry.py, redaction.py, ratelimit.py
 │   │   ├── db/             # 9 SQLModel tables + repository + 7-day TTL purge
 │   │   ├── diff/           # 0-token normalizer, noise masks, aligner, materiality scorer
 │   │   ├── export/         # Jinja2 templates for audit.md and battlecard.md
-│   │   ├── ingest/         # Structural HTML extractor + synthetic demo loader
+│   │   ├── ingest/         # url_guard.py, robots.py, fetcher.py, pii.py, extractor.py, demo_loader.py
 │   │   └── llm/            # Free-only provider registry, resilient router, citation verifier, templates
-│   └── tests/              # Unit (incl. prompt-hash & Phase 5 script tests), golden diff (S1-S3), integration
+│   └── tests/              # Unit (SSRF, robots, bot-wall, PII, prompt-hash), golden diff (S1-S3), integration
 ├── frontend/
 │   ├── Dockerfile          # Multi-stage Node 20 -> Nginx 1.27 Alpine SPA container
 │   ├── nginx.conf          # Reverse proxy for /api, /healthz, /readyz + security headers
@@ -218,7 +218,7 @@ RivalDiff/
 │       ├── components/     # Stepper, FrugalityMeter, DiffView, SignalCard, CounterInterpretation, StanceSelector, RationaleInput, DraftCard, ByokModal
 │       ├── lib/            # Typed API client, Zod mirror schemas, memory-only BYOK context, formatters
 │       ├── pages/          # Setup, Progress, NoChange, Gate, Outputs, Audit
-│       └── tests/          # Vitest specs (app, byok, gate, outputs)
+│       └── tests/          # Vitest specs (app, byok, gate, outputs, phase6)
 ├── e2e/                    # Playwright E2E smoke suite (S1 replay, HTTP 409 check, draft review, verify_audit.py)
 ├── demo/scenarios/         # Shared HTML fixtures + S1 (Checkwise), S2 (Cadenza HQ), S3 (Pulsegrid)
 ├── docs/                   # judge-quickstart.md, ai-disclosure.md (diagrams & reports land in Phase 8)
@@ -240,7 +240,7 @@ RivalDiff/
 |---|---|---|---|
 | **Phases 0–4** | Repo bootstrap, CI guardrails, `S1`–`S3` fixtures, 0-token diff engine, free-only LLM router/verifiers, SQLite/gate/audit API, and 4-screen React SPA | Implemented and verified locally | [`Phase.md`](Phase.md), [`HANDOFF.md`](HANDOFF.md) |
 | **Phase 5** | Containerization (`backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml`), €0.00 `render.yaml`/`vercel.json` configs, replay/baseline/diagram scripts, `test_replay_prompt_hash.py`, Playwright E2E suite & `e2e.yml`, `docs/judge-quickstart.md` | Implemented (awaiting human-only Render/Vercel dashboard linking & live free-key `s1`/`s2` `replay_call1.json` commits for green `e2e.yml` on `main`) | [`Phase.md`](Phase.md), [`docs/judge-quickstart.md`](docs/judge-quickstart.md) |
-| **Phase 6** | Live URL SSRF guard, RFC 9309 `robots.txt`, bot-wall stop, PII scrubber, paste mode UI | Scheduled | [`Phase.md`](Phase.md) |
+| **Phase 6** | Live URL SSRF guard (`url_guard.py`, `denylist.yaml`), RFC 9309 `robots.txt`, zero-cookie `fetcher.py` & bot-wall stop, `pii.py` scrubber, stored/pasted baselines, Phase 6 frontend states (`Setup`/`Progress`/`Gate`), and prompt freeze (`v0.9`) | Implemented and verified locally (live free-key `s1`/`s2` `replay_call1.json` recording & Render/Vercel dashboard setup remain human-only) | [`Phase.md`](Phase.md), [`docs/ai-disclosure.md`](docs/ai-disclosure.md) |
 | **Phases 7–9** | Optional P1 features, exported Mermaid architecture diagrams (`docs/architecture.{mmd,svg,png}`), measured `Time-Saved Report`, `Human Judgment` & `Responsible AI` docs, Devpost copy & ≤ 3-min demo video | Scheduled | [`Phase.md`](Phase.md), [`blueprint.md`](blueprint.md) |
 
 > **Human-only prerequisites for live deployment & `e2e.yml` on `main`:**
@@ -254,7 +254,7 @@ RivalDiff/
 All pre-existing open-source code, templates, and tools used in RivalDiff are cataloged with their licenses in [`THIRD_PARTY.md`](THIRD_PARTY.md). No proprietary SDKs (`openai`, `anthropic`, or paid SaaS wrappers) are included.
 
 - **Project Template:** The frontend build and React-TypeScript entry scaffold in [`frontend/`](frontend) derive from the official `npm create vite@latest` `react-ts` template (MIT License), adapted for RivalDiff.
-- **Backend Open-Source Stack ([`backend/pyproject.toml`](backend/pyproject.toml)):** `FastAPI` (MIT), `Uvicorn` (BSD-3-Clause), `Pydantic` & `pydantic-settings` (MIT), `HTTPX` (BSD-3-Clause), `BeautifulSoup4` (MIT), `lxml` (BSD-3-Clause), `RapidFuzz` (MIT), `Tiktoken` (MIT), `Jinja2` (BSD-3-Clause), `SQLModel` (MIT), `SlowAPI` (MIT), `Structlog` (MIT / Apache-2.0), `PyYAML` (MIT), alongside dev/verification libraries `Pytest` (MIT), `pytest-asyncio` (Apache-2.0), `respx` (BSD-3-Clause), `Hypothesis` (MPL-2.0), `Ruff` (MIT), `Mypy` (MIT), and `pip-audit` (Apache-2.0).
+- **Backend Open-Source Stack ([`backend/pyproject.toml`](backend/pyproject.toml)):** `FastAPI` (MIT), `Uvicorn` (BSD-3-Clause), `Pydantic` & `pydantic-settings` (MIT), `HTTPX` & `HTTPCore` (BSD-3-Clause), `BeautifulSoup4` (MIT), `lxml` (BSD-3-Clause), `RapidFuzz` (MIT), `Tiktoken` (MIT), `Jinja2` (BSD-3-Clause), `SQLModel` (MIT), `SlowAPI` (MIT), `Structlog` (MIT / Apache-2.0), `PyYAML` (MIT), alongside dev/verification libraries `Pytest` (MIT), `pytest-asyncio` (Apache-2.0), `respx` (BSD-3-Clause), `Hypothesis` (MPL-2.0), `Ruff` (MIT), `Mypy` (MIT), and `pip-audit` (Apache-2.0).
 - **Frontend Open-Source Stack ([`frontend/package.json`](frontend/package.json)):** `React` & `React DOM` (MIT), `React Router DOM` (MIT), `TanStack Query` (MIT), `Zod` (MIT), `Radix UI` primitives (`react-dialog`, `react-radio-group`, `react-tooltip`, MIT), `Tailwind CSS` (MIT), `Vite` (MIT), `TypeScript` (Apache-2.0), `Vitest` (MIT), `@testing-library/react` & `@testing-library/jest-dom` (MIT), `jsdom` (MIT), and `ESLint` (MIT).
 - **E2E & Container Stack ([`e2e/package.json`](e2e/package.json), [`docker-compose.yml`](docker-compose.yml)):** `@playwright/test` (Apache-2.0), base container images `python:3.12-slim` (Debian / PSF), `node:20-alpine` (MIT / Alpine), `nginx:1.27-alpine` (BSD-2-Clause), `ghcr.io/astral-sh/uv` (MIT / Apache-2.0), and optional `ollama/ollama` (MIT).
 - **Standards & Tooling:** RFC 9309 (Robots Exclusion Protocol), RFC 2606 (Reserved `.example` DNS domains), `gitleaks` (MIT), `pre-commit` (MIT), and `@mermaid-js/mermaid-cli` (MIT).

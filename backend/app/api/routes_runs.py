@@ -9,7 +9,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse, PlainTextResponse
 from limits import parse as parse_limit
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.wrappers import Limit
@@ -33,6 +33,7 @@ from app.core.telemetry import RunTelemetry
 from app.db.models import RunRow, utcnow
 from app.db.repo import RunRepository
 from app.ingest.demo_loader import load_scenario
+from app.ingest.url_guard import UrlGuardError, canonicalize_url, validate_url_static
 from app.llm.registry import ByokConfig, ByokProviderName
 from app.llm.router import LLMRouter
 from app.llm.schemas import FounderPositioning, TokensSource, TokenUsage
@@ -49,6 +50,18 @@ _ALLOWED_BYOK_PROVIDERS: dict[str, ByokProviderName] = {
 _VALID_TOKEN_SOURCES: set[str] = {"provider", "estimated", "recorded"}
 
 
+MAX_PASTED_BYTES = 200 * 1024  # 204,800 bytes UTF-8 per pasted snapshot field
+
+
+class PastedUrlSnapshots(BaseModel):
+    """Optional pasted T-1 and/or T0 page content for a single URL."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    t_minus_1: str | None = None
+    t0: str | None = None
+
+
 class CreateRunRequest(BaseModel):
     """Request payload for creating a new competitor monitoring run."""
 
@@ -58,6 +71,7 @@ class CreateRunRequest(BaseModel):
     competitor_name: str | None = None
     urls: list[str] = Field(default_factory=list, max_length=3)
     baseline_source: Literal["stored", "wayback", "pasted"] = "stored"
+    pasted: dict[str, PastedUrlSnapshots] | None = None
     chaos_enabled: bool = False
 
 
@@ -181,6 +195,7 @@ async def create_run(
 
     replay_path = None
     scenario_id: str | None = None
+    pasted_snapshots: dict[str, dict[str, str | None]] | None = None
 
     if payload.mode in {"demo", "replay"}:
         if not payload.scenario_id or not payload.scenario_id.strip():
@@ -227,9 +242,90 @@ async def create_run(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="Between 1 and 3 URLs are required when mode is 'live'",
             )
+        if payload.baseline_source == "wayback":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Wayback baseline is scheduled for Phase 7 (P1); use stored or pasted.",
+            )
+
+        canonical_urls: list[str] = []
+        seen_canonical: set[str] = set()
+        for raw_url in cleaned_urls:
+            try:
+                canonical_url, _host, _port = validate_url_static(raw_url)
+            except UrlGuardError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=exc.message,
+                ) from exc
+            if canonical_url in seen_canonical:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Duplicate URLs are not allowed in a single run.",
+                )
+            seen_canonical.add(canonical_url)
+            canonical_urls.append(canonical_url)
+
+        normalized_pasted: dict[str, dict[str, str | None]] = {}
+        if payload.pasted:
+            for raw_key, snap_in in payload.pasted.items():
+                key_stripped = raw_key.strip()
+                if key_stripped in seen_canonical:
+                    matched_key = key_stripped
+                else:
+                    try:
+                        matched_key = canonicalize_url(key_stripped)
+                    except UrlGuardError as exc:
+                        raise HTTPException(
+                            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail=f"Pasted key '{raw_key}' is not a valid URL: {exc.message}",
+                        ) from exc
+                if matched_key not in seen_canonical:
+                    raise HTTPException(
+                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                        detail=f"Pasted key '{raw_key}' does not match any URL in urls.",
+                    )
+
+                t_minus_1 = (
+                    snap_in.t_minus_1
+                    if snap_in.t_minus_1 is not None and snap_in.t_minus_1.strip() != ""
+                    else None
+                )
+                t0 = snap_in.t0 if snap_in.t0 is not None and snap_in.t0.strip() != "" else None
+                for field_val in (t_minus_1, t0):
+                    if field_val is not None and len(field_val.encode("utf-8")) > MAX_PASTED_BYTES:
+                        raise HTTPException(
+                            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                            detail=(
+                                "Pasted snapshot exceeds 200 KB limit (204,800 bytes max per page)."
+                            ),
+                        )
+                if matched_key in normalized_pasted:
+                    existing_entry = normalized_pasted[matched_key]
+                    if t_minus_1 is None:
+                        t_minus_1 = existing_entry["t_minus_1"]
+                    if t0 is None:
+                        t0 = existing_entry["t0"]
+                normalized_pasted[matched_key] = {"t_minus_1": t_minus_1, "t0": t0}
+
+        if payload.baseline_source == "pasted":
+            has_any_pasted = any(
+                entry["t_minus_1"] is not None or entry["t0"] is not None
+                for entry in normalized_pasted.values()
+            )
+            if not has_any_pasted:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=(
+                        "At least one pasted snapshot (t_minus_1 or t0) is required "
+                        "when baseline_source is 'pasted'."
+                    ),
+                )
+
+        pasted_snapshots = normalized_pasted or None
         positioning = payload.positioning
         competitor_name = payload.competitor_name.strip()
-        urls = cleaned_urls
+        urls = canonical_urls
         scenario_id = payload.scenario_id
 
     chaos_enabled = bool(
@@ -264,6 +360,9 @@ async def create_run(
         },
     )
 
+    ingest_http_client = getattr(request.app.state, "ingest_http_client", None)
+    dns_resolver = getattr(request.app.state, "dns_resolver", None)
+
     background_tasks.add_task(
         execute_ingest_diff_classify,
         repo,
@@ -272,6 +371,9 @@ async def create_run(
         app_settings=active_settings,
         byok=byok,
         replay_path=replay_path,
+        pasted_snapshots=pasted_snapshots,
+        ingest_http_client=ingest_http_client,
+        dns_resolver=dns_resolver,
     )
     return {"run_id": run.id, "state": run.state}
 
@@ -363,6 +465,50 @@ async def get_run(run_id: str, request: Request) -> dict[str, Any]:
     if not isinstance(founder_to_confirm, list):
         founder_to_confirm = []
 
+    material_chunk_ids = [chunk.id for chunk in chunks if chunk.material]
+    redesign_warning = bool(diff_meta.get("redesign_warning", len(material_chunk_ids) > 40))
+
+    raw_promo_ids = diff_meta.get("promo_chunk_ids", [])
+    promo_chunk_ids = [str(x) for x in raw_promo_ids] if isinstance(raw_promo_ids, list) else []
+
+    raw_langs = diff_meta.get("snapshot_langs", {})
+    snapshot_langs = (
+        {str(k): str(v) for k, v in raw_langs.items()} if isinstance(raw_langs, dict) else {}
+    )
+
+    raw_non_en = diff_meta.get("non_english_langs", {})
+    non_english_langs = (
+        {str(k): str(v) for k, v in raw_non_en.items()} if isinstance(raw_non_en, dict) else {}
+    )
+
+    raw_low_content = diff_meta.get("low_content_urls", [])
+    low_content_urls = (
+        [str(x) for x in raw_low_content] if isinstance(raw_low_content, list) else []
+    )
+
+    raw_bot_wall = diff_meta.get("bot_wall_urls", [])
+    bot_wall_urls = [str(x) for x in raw_bot_wall] if isinstance(raw_bot_wall, list) else []
+
+    raw_robots_blocked = diff_meta.get("robots_blocked_urls", [])
+    robots_blocked_urls = (
+        [str(x) for x in raw_robots_blocked] if isinstance(raw_robots_blocked, list) else []
+    )
+
+    raw_ingest_errors = diff_meta.get("ingest_errors", [])
+    ingest_errors = (
+        [
+            {
+                "url": str(item.get("url", "")),
+                "code": str(item.get("code", "")),
+                "message": str(item.get("message", "")),
+            }
+            for item in raw_ingest_errors
+            if isinstance(item, dict)
+        ]
+        if isinstance(raw_ingest_errors, list)
+        else []
+    )
+
     return {
         "run_id": run.id,
         "mode": run.mode,
@@ -416,10 +562,18 @@ async def get_run(run_id: str, request: Request) -> dict[str, Any]:
                 }
                 for chunk in chunks
             ],
-            "material_chunk_ids": [chunk.id for chunk in chunks if chunk.material],
+            "material_chunk_ids": material_chunk_ids,
             "uncovered_chunk_ids": list(diff_meta.get("uncovered_chunk_ids", [])),
             "overflow_chunk_ids": list(diff_meta.get("overflow_chunk_ids", [])),
             "unclassified_chunk_ids": list(diff_meta.get("unclassified_chunk_ids", [])),
+            "redesign_warning": redesign_warning,
+            "promo_chunk_ids": promo_chunk_ids,
+            "snapshot_langs": snapshot_langs,
+            "non_english_langs": non_english_langs,
+            "low_content_urls": low_content_urls,
+            "bot_wall_urls": bot_wall_urls,
+            "robots_blocked_urls": robots_blocked_urls,
+            "ingest_errors": ingest_errors,
         },
         "signals": [
             {

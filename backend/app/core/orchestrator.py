@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
-from collections.abc import Sequence
-from datetime import datetime
+import re
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
+import httpx
+
 from app.core.audit import append_audit
+from app.core.redaction import redact_str
 from app.core.state_machine import RunState, require_state, transition
 from app.core.telemetry import (
     CALL1_MAX_OUTPUT_TOKENS,
@@ -19,9 +24,19 @@ from app.core.telemetry import (
     pack_chunks_for_classification,
     pack_signals_for_synthesis,
 )
-from app.db.models import DiffChunkRow, DraftRow, LLMCallRow, RunRow, SignalRow, SnapshotRow, utcnow
+from app.db.models import (
+    BaselineRow,
+    DiffChunkRow,
+    DraftRow,
+    LLMCallRow,
+    RunRow,
+    SignalRow,
+    SnapshotRow,
+    utcnow,
+)
 from app.db.repo import RunRepository
 from app.diff.engine import DiffChunk, DiffResult, run_diff
+from app.diff.materiality import find_promo_chunk_ids
 from app.ingest.demo_loader import (
     DEFAULT_SCENARIOS_DIR,
     SCENARIO_ALIASES,
@@ -29,7 +44,17 @@ from app.ingest.demo_loader import (
     load_scenario,
     load_scenario_snapshots,
 )
-from app.ingest.extractor import ExtractionResult
+from app.ingest.extractor import CURRENCY_RE, Block, ExtractionResult, extract_blocks
+from app.ingest.fetcher import FetchError, LiveFetcher
+from app.ingest.pii import scrub_extraction_result, scrub_href_value, scrub_text
+from app.ingest.robots import RobotsChecker
+from app.ingest.url_guard import (
+    DnsResolver,
+    HostRateLimiter,
+    UrlGuardError,
+    canonicalize_url,
+    resolve_and_validate_url,
+)
 from app.llm.prompts import render_classify_messages, render_synthesize_messages
 from app.llm.providers.base import ReplayUnavailableError
 from app.llm.providers.replay import ReplayProvider
@@ -110,6 +135,110 @@ def _load_json_dict(raw: str | None) -> dict[str, Any]:
     if not isinstance(parsed, dict):
         return {}
     return {str(k): v for k, v in parsed.items()}
+
+
+def _load_json_list(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    try:
+        parsed: Any = json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        return []
+    if not isinstance(parsed, list):
+        return []
+    return [str(item) for item in parsed if str(item).strip()]
+
+
+def _ensure_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=UTC)
+    return dt.astimezone(UTC)
+
+
+def _sanitize_error_text(raw: str) -> str:
+    """Redact API keys/tokens and raw or percent-encoded PII from error text/URLs."""
+    return scrub_href_value(redact_str(raw)).text
+
+
+def _adapt_dns_resolver(resolver: Any) -> DnsResolver | None:
+    """Normalize either IP-string lists or socket.getaddrinfo tuples into list[str]."""
+    if resolver is None:
+        return None
+
+    def _wrapped(host: str, port: int) -> list[str]:
+        raw = resolver(host, port)
+        ips: list[str] = []
+        seen: set[str] = set()
+        for item in raw:
+            if isinstance(item, str):
+                ip_str = item
+            elif isinstance(item, tuple) and len(item) >= 5 and isinstance(item[4], tuple):
+                ip_str = str(item[4][0])
+            else:
+                ip_str = str(item)
+            if ip_str not in seen:
+                seen.add(ip_str)
+                ips.append(ip_str)
+        return ips
+
+    return _wrapped
+
+
+_HTML_TAG_RE = re.compile(
+    r"<(?:html|body|div|p|h[1-6]|ul|ol|li|table|tr|section|article|main|header|nav|span|a|button)\b",
+    re.IGNORECASE,
+)
+_MD_HEADING_RE = re.compile(r"^#{1,4}\s+(.+)$")
+_BULLET_LINE_RE = re.compile(r"^(?:[-*]|\u2022)\s+(.+)$")
+
+
+def _extract_pasted_blocks(text: str, canonical_url: str) -> ExtractionResult:
+    """Extract deterministic blocks from pasted HTML or plain copied SPA text."""
+    if _HTML_TAG_RE.search(text):
+        return extract_blocks(text, canonical_url)
+
+    fragments: list[str] = []
+    for raw_line in re.split(r"\r?\n", text):
+        line = raw_line.strip()
+        if not line:
+            continue
+        md_match = _MD_HEADING_RE.match(line)
+        if md_match is not None:
+            fragments.append(f"<h2>{html.escape(md_match.group(1).strip())}</h2>")
+            continue
+        bullet_match = _BULLET_LINE_RE.match(line)
+        if bullet_match is not None:
+            fragments.append(f"<ul><li>{html.escape(bullet_match.group(1).strip())}</li></ul>")
+            continue
+        if len(line) <= 60 and not line.endswith(".") and not CURRENCY_RE.search(line):
+            fragments.append(f"<h2>{html.escape(line)}</h2>")
+        else:
+            fragments.append(f"<p>{html.escape(line)}</p>")
+
+    wrapped_html = f"<html><body>{''.join(fragments)}</body></html>"
+    return extract_blocks(wrapped_html, canonical_url)
+
+
+def _reconstruct_extraction_result(row: SnapshotRow) -> ExtractionResult:
+    """Reconstruct a PII-scrubbed ExtractionResult from a stored SnapshotRow."""
+    try:
+        raw_blocks: Any = json.loads(row.blocks_json) if row.blocks_json else []
+    except (json.JSONDecodeError, TypeError):
+        raw_blocks = []
+    blocks = (
+        [Block.model_validate(item) for item in raw_blocks if isinstance(item, dict)]
+        if isinstance(raw_blocks, list)
+        else []
+    )
+    total_text_chars = sum(len(block.text) for block in blocks)
+    low_content = total_text_chars < 300 or len(blocks) < 8
+    return ExtractionResult(
+        url=row.url,
+        blocks=blocks,
+        low_content=low_content,
+        total_text_chars=total_text_chars,
+        lang=None,
+    )
 
 
 def _row_to_diff_chunk(row: DiffChunkRow) -> DiffChunk:
@@ -279,14 +408,17 @@ async def _run_classification_stage(
             short_circuit=False,
         ).model_dump(mode="json")
 
-    unavailable_meta: dict[str, Any] = {
-        "raw_changed_blocks": raw_changed_blocks,
-        "noise_report": noise_report,
-        "threshold": 0.45,
-        "short_circuit": False,
-        "frugality": frugality_dict,
-        "overflow_chunk_ids": overflow_chunk_ids,
-    }
+    unavailable_meta: dict[str, Any] = dict(existing_meta)
+    unavailable_meta.update(
+        {
+            "raw_changed_blocks": raw_changed_blocks,
+            "noise_report": noise_report,
+            "threshold": 0.45,
+            "short_circuit": False,
+            "frugality": frugality_dict,
+            "overflow_chunk_ids": overflow_chunk_ids,
+        }
+    )
 
     if run.mode == "replay":
         rp = replay_path or resolve_demo_replay_path(run.scenario_id or "")
@@ -333,7 +465,7 @@ async def _run_classification_stage(
                 messages,
                 ClassificationOutput,
                 RunContext(
-                    mode="demo",
+                    mode=_to_run_mode(run.mode),
                     byok=byok,
                     chaos_enabled=run.chaos_enabled,
                     replay_path=resolved_replay,
@@ -407,19 +539,15 @@ async def _run_classification_stage(
         },
     )
 
-    repo.update_run_diff_meta(
-        run_id,
+    verified_meta = dict(unavailable_meta)
+    verified_meta.update(
         {
-            "raw_changed_blocks": raw_changed_blocks,
-            "noise_report": noise_report,
-            "threshold": 0.45,
-            "short_circuit": False,
-            "frugality": frugality_dict,
             "unclassified_chunk_ids": cls_res.unclassified_chunk_ids,
             "uncovered_chunk_ids": cls_res.uncovered_chunk_ids,
             "overflow_chunk_ids": overflow_chunk_ids,
-        },
+        }
     )
+    repo.update_run_diff_meta(run_id, verified_meta)
 
     transition(repo, run_id, "signals_verified")
     append_audit(
@@ -435,6 +563,487 @@ async def _run_classification_stage(
     return RunState.AWAITING_HUMAN_REVIEW
 
 
+async def _execute_live_ingest_diff_classify(
+    repo: RunRepository,
+    router: LLMRouter,
+    run: RunRow,
+    *,
+    app_settings: Settings,
+    byok: ByokConfig | None = None,
+    replay_path: Path | None = None,
+    pasted_snapshots: dict[str, dict[str, str | None]] | None = None,
+    ingest_http_client: httpx.AsyncClient | None = None,
+    dns_resolver: Callable[[str, int], Sequence[Any]] | None = None,
+) -> RunState:
+    """Execute live URL / pasted-baseline ingest, PII scrubbing, baseline storage, and diff."""
+    run_id = run.id
+    try:
+        if run.baseline_source == "wayback":
+            transition(
+                repo,
+                run_id,
+                "fail",
+                error_message=(
+                    "Wayback baseline is scheduled for Phase 7 (P1); use stored or pasted."
+                ),
+            )
+            return RunState.FAILED
+
+        raw_urls = _load_json_list(run.urls_json)
+        urls: list[str] = []
+        seen_urls: set[str] = set()
+        for raw_url in raw_urls:
+            canon = canonicalize_url(raw_url)
+            if canon not in seen_urls:
+                seen_urls.add(canon)
+                urls.append(canon)
+
+        if not urls:
+            transition(
+                repo,
+                run_id,
+                "fail",
+                error_message="At least one URL is required for live mode.",
+            )
+            return RunState.FAILED
+
+        normalized_pasted: dict[str, dict[str, str | None]] = {}
+        if pasted_snapshots:
+            for raw_key, snap_dict in pasted_snapshots.items():
+                canon_key = canonicalize_url(raw_key)
+                t_minus_1_val = snap_dict.get("t_minus_1")
+                t0_val = snap_dict.get("t0")
+                normalized_pasted[canon_key] = {
+                    "t_minus_1": (
+                        t_minus_1_val
+                        if isinstance(t_minus_1_val, str) and t_minus_1_val.strip() != ""
+                        else None
+                    ),
+                    "t0": (t0_val if isinstance(t0_val, str) and t0_val.strip() != "" else None),
+                }
+
+        adapted_resolver = _adapt_dns_resolver(dns_resolver)
+        rate_limiter = HostRateLimiter(min_interval_s=1.0)
+        robots_checker = RobotsChecker(
+            rate_limiter=rate_limiter,
+            http_client=ingest_http_client,
+            dns_resolver=adapted_resolver,
+        )
+        fetcher = LiveFetcher(
+            http_client=ingest_http_client,
+            dns_resolver=adapted_resolver,
+            rate_limiter=rate_limiter,
+            robots_checker=robots_checker,
+        )
+
+        snapshot_pairs: list[tuple[ExtractionResult, ExtractionResult]] = []
+        raw_html_pairs: list[tuple[str, str]] = []
+        snapshot_rows: list[SnapshotRow] = []
+        snapshot_audit_payloads: list[dict[str, Any]] = []
+        baseline_updates: list[tuple[str, str]] = []
+
+        snapshot_langs: dict[str, str] = {}
+        low_content_urls: list[str] = []
+        bot_wall_urls: list[str] = []
+        robots_blocked_urls: list[str] = []
+        ingest_errors: list[dict[str, str]] = []
+        valid_t0_without_t1_count = 0
+
+        for canonical_url in urls:
+            pasted_entry = normalized_pasted.get(canonical_url, {})
+            pasted_t0 = pasted_entry.get("t0")
+            pasted_t1 = pasted_entry.get("t_minus_1")
+
+            ext_t0: ExtractionResult
+            t0_source: str
+            t0_http_status: int | None
+            t0_robots_allowed: bool | None
+            t0_scrubbed_raw: str
+            t0_pii_counts: dict[str, int]
+
+            if pasted_t0 is not None:
+                raw_ext_t0 = _extract_pasted_blocks(pasted_t0, canonical_url)
+                ext_t0, t0_pii_counts = scrub_extraction_result(raw_ext_t0)
+                t0_scrubbed_raw = scrub_text(pasted_t0).text
+                t0_source = "pasted"
+                t0_http_status = None
+                t0_robots_allowed = None
+            else:
+                try:
+                    resolve_and_validate_url(canonical_url, resolver=adapted_resolver)
+                except UrlGuardError as exc:
+                    ingest_errors.append(
+                        {
+                            "url": _sanitize_error_text(canonical_url),
+                            "code": "SSRF_BLOCKED",
+                            "message": _sanitize_error_text(exc.message),
+                        }
+                    )
+                    continue
+
+                robots_decision = await robots_checker.can_fetch(canonical_url)
+                append_audit(
+                    repo,
+                    run_id,
+                    "robots_checked",
+                    "system",
+                    {
+                        "url": _sanitize_error_text(canonical_url),
+                        "robots_url": _sanitize_error_text(robots_decision.robots_url),
+                        "allowed": robots_decision.allowed,
+                        "status_code": robots_decision.status_code,
+                        "cached": robots_decision.cached,
+                    },
+                )
+                if not robots_decision.allowed:
+                    robots_blocked_urls.append(canonical_url)
+                    ingest_errors.append(
+                        {
+                            "url": _sanitize_error_text(canonical_url),
+                            "code": "ROBOTS_DISALLOWED",
+                            "message": (
+                                "This site's robots.txt does not allow automated access to this "
+                                "page. You can paste the page text instead."
+                            ),
+                        }
+                    )
+                    continue
+
+                try:
+                    fetch_res = await fetcher.fetch(canonical_url)
+                except FetchError as exc:
+                    if exc.code == "BOT_WALL":
+                        bot_wall_urls.append(canonical_url)
+                    elif exc.code == "ROBOTS_DISALLOWED":
+                        robots_blocked_urls.append(canonical_url)
+                    ingest_errors.append(
+                        {
+                            "url": _sanitize_error_text(canonical_url),
+                            "code": exc.code,
+                            "message": _sanitize_error_text(exc.message),
+                        }
+                    )
+                    continue
+
+                raw_ext_t0 = extract_blocks(fetch_res.text, canonical_url)
+                ext_t0, t0_pii_counts = scrub_extraction_result(raw_ext_t0)
+                t0_scrubbed_raw = scrub_text(fetch_res.text).text
+                t0_source = "live_fetch"
+                t0_http_status = fetch_res.status_code
+                t0_robots_allowed = True
+
+            t0_clean_text = "\n".join(b.text for b in ext_t0.blocks)
+            t0_row = SnapshotRow(
+                run_id=run_id,
+                url=canonical_url,
+                role="t0",
+                source=t0_source,
+                fetched_at=utcnow(),
+                http_status=t0_http_status,
+                robots_allowed=t0_robots_allowed,
+                raw_sha256=_sha256_text(t0_scrubbed_raw),
+                text_sha256=_sha256_text(t0_clean_text),
+                blocks_json=json.dumps(
+                    [b.model_dump(mode="json") for b in ext_t0.blocks],
+                    ensure_ascii=False,
+                ),
+                pii_redactions_json=json.dumps(t0_pii_counts, ensure_ascii=False),
+            )
+            snapshot_rows.append(t0_row)
+            if t0_pii_counts.get("total", 0) > 0:
+                append_audit(
+                    repo,
+                    run_id,
+                    "pii_redacted",
+                    "system",
+                    {
+                        "url": canonical_url,
+                        "role": "t0",
+                        **t0_pii_counts,
+                    },
+                )
+            snapshot_audit_payloads.append(
+                {
+                    "snapshot_id": t0_row.id,
+                    "url": t0_row.url,
+                    "role": t0_row.role,
+                    "source": t0_row.source,
+                    "raw_sha256": t0_row.raw_sha256,
+                    "text_sha256": t0_row.text_sha256,
+                    "block_count": len(ext_t0.blocks),
+                    "low_content": ext_t0.low_content,
+                    "lang": ext_t0.lang,
+                }
+            )
+            if ext_t0.lang:
+                snapshot_langs[canonical_url] = ext_t0.lang
+
+            if t0_source == "live_fetch" and ext_t0.low_content:
+                low_content_urls.append(canonical_url)
+                ingest_errors.append(
+                    {
+                        "url": _sanitize_error_text(canonical_url),
+                        "code": "LOW_CONTENT",
+                        "message": (
+                            "This page renders with JavaScript. Open it in your browser, "
+                            "select all, and paste the text instead."
+                        ),
+                    }
+                )
+                continue
+
+            baseline_updates.append((canonical_url, t0_row.id))
+
+            # T-1 baseline acquisition (pasted T-1 takes precedence over stored baseline)
+            ext_t1: ExtractionResult | None = None
+            t1_scrubbed_raw = ""
+            if pasted_t1 is not None:
+                raw_ext_t1 = _extract_pasted_blocks(pasted_t1, canonical_url)
+                ext_t1, t1_pii_counts = scrub_extraction_result(raw_ext_t1)
+                t1_scrubbed_raw = scrub_text(pasted_t1).text
+                t1_clean_text = "\n".join(b.text for b in ext_t1.blocks)
+                t1_row = SnapshotRow(
+                    run_id=run_id,
+                    url=canonical_url,
+                    role="t_minus_1",
+                    source="pasted",
+                    fetched_at=utcnow(),
+                    http_status=None,
+                    robots_allowed=None,
+                    raw_sha256=_sha256_text(t1_scrubbed_raw),
+                    text_sha256=_sha256_text(t1_clean_text),
+                    blocks_json=json.dumps(
+                        [b.model_dump(mode="json") for b in ext_t1.blocks],
+                        ensure_ascii=False,
+                    ),
+                    pii_redactions_json=json.dumps(t1_pii_counts, ensure_ascii=False),
+                )
+                snapshot_rows.append(t1_row)
+                if t1_pii_counts.get("total", 0) > 0:
+                    append_audit(
+                        repo,
+                        run_id,
+                        "pii_redacted",
+                        "system",
+                        {
+                            "url": canonical_url,
+                            "role": "t_minus_1",
+                            **t1_pii_counts,
+                        },
+                    )
+                snapshot_audit_payloads.append(
+                    {
+                        "snapshot_id": t1_row.id,
+                        "url": t1_row.url,
+                        "role": t1_row.role,
+                        "source": t1_row.source,
+                        "raw_sha256": t1_row.raw_sha256,
+                        "text_sha256": t1_row.text_sha256,
+                        "block_count": len(ext_t1.blocks),
+                        "low_content": ext_t1.low_content,
+                        "lang": ext_t1.lang,
+                    }
+                )
+                if canonical_url not in snapshot_langs and ext_t1.lang:
+                    snapshot_langs[canonical_url] = ext_t1.lang
+            else:
+                url_hash = _sha256_text(canonical_url)
+                baseline = repo.get_baseline(url_hash)
+                if baseline is not None and _ensure_utc(baseline.expires_at) > utcnow():
+                    baseline_snap = repo.get_snapshot(baseline.snapshot_id)
+                    if baseline_snap is not None:
+                        ext_t1 = _reconstruct_extraction_result(baseline_snap)
+                        t1_scrubbed_raw = "\n".join(b.text for b in ext_t1.blocks)
+                        t1_row = SnapshotRow(
+                            run_id=run_id,
+                            url=canonical_url,
+                            role="t_minus_1",
+                            source="stored_baseline",
+                            fetched_at=baseline_snap.fetched_at,
+                            http_status=baseline_snap.http_status,
+                            robots_allowed=baseline_snap.robots_allowed,
+                            raw_sha256=baseline_snap.raw_sha256,
+                            text_sha256=baseline_snap.text_sha256,
+                            blocks_json=baseline_snap.blocks_json,
+                            pii_redactions_json=baseline_snap.pii_redactions_json,
+                        )
+                        snapshot_rows.append(t1_row)
+                        snapshot_audit_payloads.append(
+                            {
+                                "snapshot_id": t1_row.id,
+                                "url": t1_row.url,
+                                "role": t1_row.role,
+                                "source": t1_row.source,
+                                "raw_sha256": t1_row.raw_sha256,
+                                "text_sha256": t1_row.text_sha256,
+                                "block_count": len(ext_t1.blocks),
+                                "low_content": ext_t1.low_content,
+                                "lang": ext_t1.lang,
+                            }
+                        )
+
+            if ext_t1 is not None:
+                snapshot_pairs.append((ext_t1, ext_t0))
+                raw_html_pairs.append((t1_scrubbed_raw, t0_scrubbed_raw))
+            else:
+                valid_t0_without_t1_count += 1
+
+        repo.add_snapshots(snapshot_rows)
+        for snap_payload in snapshot_audit_payloads:
+            append_audit(
+                repo,
+                run_id,
+                "snapshot_captured",
+                "system",
+                snap_payload,
+            )
+
+        now_ts = utcnow()
+        baseline_ttl = now_ts + timedelta(days=app_settings.run_ttl_days)
+        for b_url, b_snap_id in baseline_updates:
+            repo.upsert_baseline(
+                BaselineRow(
+                    url_hash=_sha256_text(b_url),
+                    url=b_url,
+                    snapshot_id=b_snap_id,
+                    created_at=now_ts,
+                    expires_at=baseline_ttl,
+                )
+            )
+
+        non_english_langs = {
+            u: lang
+            for u, lang in snapshot_langs.items()
+            if lang.split("-")[0].split("_")[0].casefold() not in {"en", "fr"}
+        }
+        live_meta: dict[str, Any] = {
+            "snapshot_langs": snapshot_langs,
+            "non_english_langs": non_english_langs,
+            "low_content_urls": low_content_urls,
+            "bot_wall_urls": bot_wall_urls,
+            "robots_blocked_urls": robots_blocked_urls,
+            "ingest_errors": ingest_errors,
+        }
+
+        if not snapshot_pairs and valid_t0_without_t1_count > 0:
+            repo.update_run_diff_meta(run_id, live_meta)
+            transition(repo, run_id, "baseline_saved")
+            return RunState.BASELINE_SAVED
+
+        if not snapshot_pairs:
+            repo.update_run_diff_meta(run_id, live_meta)
+            summary = "; ".join(f"{err['url']}: {err['message']}" for err in ingest_errors)
+            error_msg = _sanitize_error_text(summary or "All target URLs failed during ingestion.")[
+                :500
+            ]
+            transition(repo, run_id, "fail", error_message=error_msg)
+            return RunState.FAILED
+
+        transition(repo, run_id, "start_diff")
+        diff = run_diff(snapshot_pairs)
+        chunk_rows = [
+            DiffChunkRow(
+                id=chunk.chunk_id,
+                run_id=run_id,
+                url=chunk.url,
+                section_label=chunk.section_label,
+                kind=chunk.kind,
+                op=chunk.op,
+                before_text=chunk.before_text,
+                after_text=chunk.after_text,
+                score=chunk.score,
+                numeric_delta=chunk.numeric_delta,
+                keyword_delta=chunk.keyword_delta,
+                keywords_added_json=json.dumps(chunk.keywords_added, ensure_ascii=False),
+                keywords_removed_json=json.dumps(chunk.keywords_removed, ensure_ascii=False),
+                material=chunk.material,
+            )
+            for chunk in diff.chunks
+        ]
+        repo.replace_chunks(run_id, chunk_rows)
+        append_audit(
+            repo,
+            run_id,
+            "diff_computed",
+            "system",
+            {
+                "raw_changed_blocks": diff.raw_changed_blocks,
+                "total_chunks": len(diff.chunks),
+                "material_chunks": len(diff.material_chunk_ids),
+                "noise_report": diff.noise_report,
+                "short_circuit": diff.short_circuit,
+            },
+        )
+
+        redesign_warning = len(diff.material_chunk_ids) > 40
+        promo_chunk_ids = find_promo_chunk_ids(diff.chunks)
+        live_meta.update(
+            {
+                "redesign_warning": redesign_warning,
+                "promo_chunk_ids": promo_chunk_ids,
+                "raw_changed_blocks": diff.raw_changed_blocks,
+                "noise_report": diff.noise_report,
+                "threshold": 0.45,
+                "short_circuit": diff.short_circuit,
+            }
+        )
+
+        if diff.short_circuit:
+            positioning = FounderPositioning.model_validate_json(run.positioning_json)
+            sys_msgs, _, _ = render_classify_messages(positioning, run.competitor_name, [])
+            sys_prompt = sys_msgs[0].content
+            pos_text = positioning.model_dump_json()
+            frugality = compute_frugality(
+                sys_prompt,
+                pos_text,
+                snapshot_pairs,
+                raw_html_pairs,
+                "",
+                short_circuit=True,
+            )
+            live_meta["frugality"] = frugality.model_dump(mode="json")
+            repo.update_run_diff_meta(run_id, live_meta)
+            append_audit(
+                repo,
+                run_id,
+                "short_circuit",
+                "system",
+                {
+                    "noise_report": diff.noise_report,
+                    "tokens_avoided_clean": frugality.naive_tokens_clean,
+                },
+            )
+            transition(repo, run_id, "no_material_change")
+            return RunState.NO_MATERIAL_CHANGE
+
+        repo.update_run_diff_meta(run_id, live_meta)
+        refreshed_run = repo.get_run(run_id) or run
+        transition(repo, run_id, "material_chunks_found")
+        material_chunks = [chunk for chunk in diff.chunks if chunk.material]
+        return await _run_classification_stage(
+            repo,
+            router,
+            refreshed_run,
+            material_chunks,
+            byok=byok,
+            replay_path=replay_path,
+            diff=diff,
+            snapshot_pairs=snapshot_pairs,
+            raw_html_pairs=raw_html_pairs,
+        )
+    except Exception as exc:
+        safe_msg = _sanitize_error_text(str(exc)) or type(exc).__name__
+        current = repo.get_run(run_id)
+        if current is not None and current.state in {
+            RunState.CREATED.value,
+            RunState.INGESTING.value,
+            RunState.DIFFING.value,
+            RunState.CLASSIFYING.value,
+        }:
+            transition(repo, run_id, "fail", error_message=safe_msg[:500])
+        return RunState.FAILED
+
+
 async def execute_ingest_diff_classify(
     repo: RunRepository,
     router: LLMRouter,
@@ -443,9 +1052,11 @@ async def execute_ingest_diff_classify(
     app_settings: Settings,
     byok: ByokConfig | None = None,
     replay_path: Path | None = None,
+    pasted_snapshots: dict[str, dict[str, str | None]] | None = None,
+    ingest_http_client: httpx.AsyncClient | None = None,
+    dns_resolver: Callable[[str, int], Sequence[Any]] | None = None,
 ) -> RunState:
     """Execute Stages 1-3: ingest snapshots, run deterministic diff, short-circuit or classify."""
-    del app_settings
     run = repo.get_run(run_id)
     if run is None:
         raise KeyError(f"Run not found: {run_id}")
@@ -453,13 +1064,17 @@ async def execute_ingest_diff_classify(
     transition(repo, run_id, "start_ingest")
 
     if run.mode == "live":
-        transition(
+        return await _execute_live_ingest_diff_classify(
             repo,
-            run_id,
-            "fail",
-            error_message="Live URL ingestion is scheduled for Phase 6; use demo or replay mode.",
+            router,
+            run,
+            app_settings=app_settings,
+            byok=byok,
+            replay_path=replay_path,
+            pasted_snapshots=pasted_snapshots,
+            ingest_http_client=ingest_http_client,
+            dns_resolver=dns_resolver,
         )
-        return RunState.FAILED
 
     if not run.scenario_id:
         transition(

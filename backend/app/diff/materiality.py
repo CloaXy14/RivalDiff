@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import re
 from collections import Counter
+from collections.abc import Sequence
 from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Protocol
 
 import yaml
 from pydantic import BaseModel
@@ -47,11 +48,24 @@ class MaterialityScore(BaseModel):
     material: bool
 
 
+class _ChunkTextProtocol(Protocol):
+    @property
+    def chunk_id(self) -> str: ...
+    @property
+    def before_text(self) -> str: ...
+    @property
+    def after_text(self) -> str: ...
+
+
 @lru_cache(maxsize=16)
-def _load_commercial_keywords_cached(resolved_path: str, mtime_ns: int) -> tuple[str, ...]:
+def _load_lexicon_section_cached(
+    resolved_path: str,
+    mtime_ns: int,
+    section: str,
+) -> tuple[str, ...]:
     del mtime_ns  # Used only for cache invalidation when lexicon.yaml changes.
     raw = yaml.safe_load(Path(resolved_path).read_text(encoding="utf-8")) or {}
-    terms = raw.get("commercial_keywords", [])
+    terms = raw.get(section, [])
     return tuple(str(term) for term in terms if str(term).strip())
 
 
@@ -59,7 +73,33 @@ def load_commercial_keywords(path: Path | None = None) -> list[str]:
     """Load commercial lexicon terms from YAML."""
     target = (path or DEFAULT_LEXICON_PATH).resolve()
     stat = target.stat()
-    return list(_load_commercial_keywords_cached(str(target), stat.st_mtime_ns))
+    return list(_load_lexicon_section_cached(str(target), stat.st_mtime_ns, "commercial_keywords"))
+
+
+def load_promo_keywords(path: Path | None = None) -> list[str]:
+    """Load promotional keyword terms from lexicon YAML."""
+    target = (path or DEFAULT_LEXICON_PATH).resolve()
+    stat = target.stat()
+    return list(_load_lexicon_section_cached(str(target), stat.st_mtime_ns, "promo_keywords"))
+
+
+def find_promo_chunk_ids(
+    chunks: Sequence[_ChunkTextProtocol],
+    promo_keywords: list[str] | None = None,
+    *,
+    path: Path | None = None,
+) -> list[str]:
+    """Return chunk IDs whose before_text or after_text matches any promo keyword."""
+    active_keywords = load_promo_keywords(path=path) if promo_keywords is None else promo_keywords
+    if not active_keywords:
+        return []
+    matched: list[str] = []
+    for chunk in chunks:
+        if extract_keywords(chunk.before_text, keywords=active_keywords) or extract_keywords(
+            chunk.after_text, keywords=active_keywords
+        ):
+            matched.append(chunk.chunk_id)
+    return matched
 
 
 @lru_cache(maxsize=512)

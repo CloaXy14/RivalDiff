@@ -741,6 +741,28 @@ export default function Gate() {
     return run.diff.chunks.filter((chunk) => idSet.has(chunk.chunk_id));
   }, [activeSignal, run]);
 
+  const promoChunkIdSet = useMemo(
+    () => new Set(run?.diff.promo_chunk_ids ?? []),
+    [run?.diff.promo_chunk_ids],
+  );
+
+  const activeSignalHasPromo = useMemo(() => {
+    if (!activeSignal || promoChunkIdSet.size === 0) {
+      return false;
+    }
+    return activeSignal.chunk_ids.some((cid) => promoChunkIdSet.has(cid));
+  }, [activeSignal, promoChunkIdSet]);
+
+  const nonEnglishLangEntries = useMemo(
+    () => Object.entries(run?.diff.non_english_langs ?? {}),
+    [run?.diff.non_english_langs],
+  );
+
+  const showRedesignWarning = Boolean(
+    run?.diff.redesign_warning ||
+      (run?.diff.material_chunk_ids.length ?? 0) > 40,
+  );
+
   const is404 = error instanceof ApiError && error.status === 404;
 
   return (
@@ -810,6 +832,37 @@ export default function Gate() {
       ) : (
         <>
           <Stepper state={run.state} activeScreen="gate" />
+
+          {showRedesignWarning ? (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950"
+            >
+              <h2 className="text-sm font-semibold">Redesign detected</h2>
+              <p className="mt-1 text-xs leading-5">
+                Redesign detected (&gt;40 material changes) — AI analyzed the
+                top 24 chunks by materiality; remaining chunks appear under
+                &apos;Not analyzed by AI&apos; for manual review.
+              </p>
+            </div>
+          ) : null}
+
+          {nonEnglishLangEntries.length > 0 ? (
+            <div
+              aria-label="Language detection notices"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {nonEnglishLangEntries.map(([pageUrl, lang]) => (
+                <span
+                  key={pageUrl}
+                  title={pageUrl}
+                  className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-950"
+                >
+                  {`Language: ${lang} — keyword detection limited`}
+                </span>
+              ))}
+            </div>
+          ) : null}
 
           {isLlmUnavailable ? (
             <div
@@ -946,6 +999,17 @@ export default function Gate() {
                             <p className="mt-1 truncate font-medium">
                               {chunk.section_label}
                             </p>
+                            {promoChunkIdSet.has(chunk.chunk_id) ? (
+                              <span
+                                className={`mt-1.5 inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                                  isSelected
+                                    ? "border-amber-300/70 bg-amber-900/50 text-amber-100"
+                                    : "border-amber-300 bg-amber-50 text-amber-950"
+                                }`}
+                              >
+                                Possible promo
+                              </span>
+                            ) : null}
                           </button>
                         </li>
                       );
@@ -981,9 +1045,16 @@ export default function Gate() {
                           <span className="font-mono font-semibold text-slate-700">
                             {chunk.chunk_id}
                           </span>
-                          <span className="tabular-nums text-[11px] text-slate-600">
-                            {`${chunk.op} · ${chunk.score.toFixed(2)}`}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {promoChunkIdSet.has(chunk.chunk_id) ? (
+                              <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-950">
+                                Possible promo
+                              </span>
+                            ) : null}
+                            <span className="tabular-nums text-[11px] text-slate-600">
+                              {`${chunk.op} · ${chunk.score.toFixed(2)}`}
+                            </span>
+                          </div>
                         </div>
                         <p className="mt-1 font-medium text-slate-900">
                           {chunk.section_label}
@@ -1014,13 +1085,20 @@ export default function Gate() {
                 isLlmUnavailable && activeManualChunk ? (
                   <div className="space-y-4">
                     <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-                      <div className="mb-3 flex items-center justify-between gap-2">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-xs font-bold uppercase tracking-wider text-slate-700">
                           STEP A · Evidence first (manual diff inspection)
                         </h2>
-                        <span className="font-mono text-xs text-slate-600">
-                          {activeManualChunk.chunk_id}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {promoChunkIdSet.has(activeManualChunk.chunk_id) ? (
+                            <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-950">
+                              Possible promo
+                            </span>
+                          ) : null}
+                          <span className="font-mono text-xs text-slate-600">
+                            {activeManualChunk.chunk_id}
+                          </span>
+                        </div>
                       </div>
                       <DiffView chunks={[activeManualChunk]} />
                     </div>
@@ -1058,9 +1136,16 @@ export default function Gate() {
                             activeSignal.signal_id}
                         </h2>
                       </div>
-                      <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-xs font-semibold text-slate-700">
-                        {activeSignal.signal_id}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {activeSignalHasPromo ? (
+                          <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-950">
+                            Possible promo
+                          </span>
+                        ) : null}
+                        <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-xs font-semibold text-slate-700">
+                          {activeSignal.signal_id}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="mt-4">

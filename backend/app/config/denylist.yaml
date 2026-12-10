@@ -1,0 +1,30 @@
+blocked_domains:
+  - linkedin.com
+  - facebook.com
+  - instagram.com
+  - x.com
+  - twitter.com
+  - tiktok.com
+  - threads.net
+  - reddit.com
+  - youtube.com
+  - pagesjaunes.fr
+blocked_domain_path_prefixes:
+  crunchbase.com: ["/person"]
+  societe.com: ["/dirigeants"]
+  pappers.fr: ["/dirigeant"]
+blocked_domain_path_regexes:
+  github.com:
+    - "^/(?!features(?:/|$)|pricing(?:/|$)|enterprise(?:/|$)|solutions(?:/|$)|security(?:/|$)|about(?:/|$)|customers(?:/|$)|sponsors(?:/|$)|orgs(?:/|$))[^/]+/?$"
+blocked_path_prefixes:
+  - /team
+  - /about/team
+  - /people
+  - /careers
+  - /jobs
+  - /author/
+  - /blog/author
+  - /profile
+  - /users/
+  - /u/
+  - /members

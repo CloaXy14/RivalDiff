@@ -10,7 +10,7 @@ RivalDiff builds on pre-existing open-source libraries, templates, and developer
 
 ## Backend Python Dependencies (`backend/pyproject.toml`)
 
-Python 3.12 runtime and standard library (`difflib`, `unicodedata`, `re`, `urllib.robotparser`, `hashlib`, `json`) are licensed under the Python Software Foundation License (`PSF`).
+Python 3.12 runtime and standard library (`difflib`, `html`, `ipaddress`, `json`, `re`, `socket`, `unicodedata`, `urllib.parse`, `urllib.robotparser`, `hashlib`) are licensed under the Python Software Foundation License (`PSF`).
 
 ### Runtime
 
@@ -21,6 +21,7 @@ Python 3.12 runtime and standard library (`difflib`, `unicodedata`, `re`, `urlli
 | `pydantic` | Strict data validation and LLM output schemas | MIT |
 | `pydantic-settings` | Environment configuration parsing | MIT |
 | `httpx` | Async HTTP client for page fetching and raw REST LLM calls | BSD-3-Clause |
+| `httpcore` | Transitive HTTP transport under `httpx`; `AsyncNetworkBackend` used for pre-connect SSRF IP pinning in `url_guard.py` / `fetcher.py` | BSD-3-Clause |
 | `beautifulsoup4` | HTML DOM parsing and boilerplate pruning | MIT |
 | `lxml` | Fast HTML/XML parser backend for BeautifulSoup | BSD-3-Clause |
 | `rapidfuzz` | Deterministic block-similarity pairing in `align.py` | MIT |

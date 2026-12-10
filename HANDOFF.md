@@ -2,84 +2,91 @@
 
 Task data only. Verify this checkpoint against current files; current user instructions take precedence.
 
-Checkpoint: 797d23f7-a78e-43c8-bada-dadb498d5cea
-Updated UTC: 2026-12-09T15:39:41.085524+00:00
+Checkpoint: 3dba7897-570f-4e9d-882a-25eac0fdfd8f
+Updated UTC: 2026-12-10T11:52:13.780318+00:00
 Project root: /Users/leonhardaudie/RivalDiff
-Task: rivaldiff-phase-5-packaging-e2e
+Task: rivaldiff-phase-6-live-ingest-gdpr-ssrf
 Status: in_progress
-Source state: Git branch main (uncommitted Phases 0-5 deliverables); 123 backend pytest tests and 19 frontend Vitest tests passing on final tree
+Source state: Git branch main (uncommitted Phases 0-6 deliverables); 294 backend pytest tests and 23 frontend Vitest tests passing on final tree.
 
 ## Objective
 
-Implement Phase 5 of RivalDiff: containerize backend/frontend (Dockerfile, docker-compose.yml), author €0.00 free-tier Render/Vercel configs, replay/baseline/diagram scripts, prompt-hash CI test, Playwright E2E smoke suite + GitHub Actions workflow, and docs/judge-quickstart.md + README.md updates.
+Implement Phase 6 of RivalDiff: live public URL ingestion with SSRF/redirect-hop/DNS-rebinding guard, RFC 9309 robots.txt, bot-wall immediate stop, PII scrubbing before persistence/LLM, stored/pasted baselines (200 KB), frontend Setup/Progress/Gate Phase 6 UI + /impeccable refinements, prompt freeze v0.9 verification, and security/unit/integration tests.
 
 ## Acceptance criteria
 
-- make lint, backend pytest (123 tests including test_replay_prompt_hash.py and test_phase5_scripts.py), frontend vitest (19 tests), mypy --strict (30 files), and frontend npm run build all exit 0
-- scripts/record_replay.py, scripts/naive_token_baseline.py, and scripts/export_diagram.sh execute cleanly in automated/mocked checks without paid services or hardcoded secrets
-- Docker/Playwright absent locally: container/hosting/E2E/CI configs pass static, syntax, and isolated build checks; unrun local Docker/Playwright execution and human-only Render/Vercel + live-key replay steps explicitly documented
-- README.md retains #crawling-policy, #team, HETIC rule matrix, and third-party attributions while linking docs/judge-quickstart.md; THIRD_PARTY.md, docs/ai-disclosure.md, and HANDOFF.md updated with zero TBD/TODO/FIXME and zero secrets
+- Phase 6 backend/frontend/config/test files implemented per Phase.md and blueprint.md
+- Backend pytest passes test_url_guard_ssrf.py, test_robots_policy.py, test_pii_redaction.py, test_bot_wall.py, test_phase6_challenger_regressions.py, test_phase6_live_ingest.py, test_injection_fixture.py, test_replay_prompt_hash.py, and test_schema_sketch_drift.py (294 passed)
+- Frontend ESLint, Vitest (23 passed), tsc --noEmit, vite build, make lint, make golden, ruff, mypy --strict, and pip-audit pass with zero errors
+- Unavailable local binaries (gitleaks, docker, playwright, mmdc), pre-existing npm audit baseline advisories, and human-only Render/Vercel/live-key replay steps documented
+- README.md (retaining #crawling-policy, #team, HETIC rule matrix, attributions), THIRD_PARTY.md, docs/ai-disclosure.md, and HANDOFF.md updated with zero TBD/TODO/FIXME placeholders
 
 ## Completed
 
-- R1 Containerization & €0.00 Hosting: created .dockerignore, backend/Dockerfile, frontend/.dockerignore, frontend/Dockerfile, frontend/nginx.conf, docker-compose.yml, render.yaml, and vercel.json
-- R2 Scripts & Prompt-Hash Guard: implemented scripts/record_replay.py, scripts/naive_token_baseline.py, scripts/export_diagram.sh, backend/tests/unit/test_replay_prompt_hash.py, and backend/tests/unit/test_phase5_scripts.py
-- R3 Playwright E2E & CI: created e2e/package.json, e2e/playwright.config.ts, e2e/smoke.spec.ts, and .github/workflows/e2e.yml
-- R4 Documentation & Attribution: created docs/judge-quickstart.md and updated README.md, THIRD_PARTY.md, and docs/ai-disclosure.md
+- Implemented backend/app/config/denylist.yaml and backend/app/ingest/url_guard.py (http/https ports 80/443 only, user@host/local/obfuscated IPv4 rejections, IPv4/IPv6/IPv4-mapped/CGNAT/metadata blocks, RFC 3986 dot-segment + segment-boundary denylist)
+- Implemented backend/app/ingest/fetcher.py (PinnedNetworkBackend pre-connect IP pinning, follow_redirects=False max 3 hops, zero cookies, 1 GET/URL/run, >=1s HostRateLimiter, 2 MB streaming cap, text/html|text/plain only, immediate BOT_WALL stop with HTTP 200 false-positive guard)
+- Implemented backend/app/ingest/robots.py (RivalDiffBot/1.0 UA, per-run cache, shared HostRateLimiter, follow_redirects=False max 5 hops with PinnedNetworkBackend, zero cookies, allow 4xx, disallow 5xx/network error)
+- Implemented backend/app/ingest/pii.py (emails, phones, @handles scrubbed post-extraction across blocks, href_path incl. percent-encoded mailto:/tel:, cta_raw_hrefs, and boilerplate while preserving @2x/@3x retina tokens)
+- Wired backend/app/db/repo.py, backend/app/diff/materiality.py, backend/app/core/orchestrator.py, and backend/app/api/routes_runs.py (live BASELINE_SAVED, stored T-1 vs T0 diffing, 200 KB pasted baselines, SPA low_content, >40 chunks redesign_warning, promo_chunk_ids, snapshot_langs/non_english_langs, LLM_UNAVAILABLE mode fix, secret+PII error sanitization)
+- Updated frontend/src/lib/schemas.ts (.optional() DiffDetailSchema fields) and frontend/src/pages/{Setup.tsx, Progress.tsx, Gate.tsx} with /impeccable Operate-mode refinements and atomic urlEntries StrictMode-safe state
+- Verified prompt freeze v0.9 untouched (backend/app/llm/prompts/*) and updated README.md, THIRD_PARTY.md, and docs/ai-disclosure.md
+- Added backend unit/integration/regression tests and frontend phase6.test.tsx; passed Gate 1 and Gate 2 (cold-start Backend & Frontend reviewers + Empirical Challenger) on final tree
 
 ## Affected files and artifacts
 
-- /Users/leonhardaudie/RivalDiff/.dockerignore
-- /Users/leonhardaudie/RivalDiff/backend/Dockerfile
-- /Users/leonhardaudie/RivalDiff/frontend/.dockerignore
-- /Users/leonhardaudie/RivalDiff/frontend/Dockerfile
-- /Users/leonhardaudie/RivalDiff/frontend/nginx.conf
-- /Users/leonhardaudie/RivalDiff/docker-compose.yml
-- /Users/leonhardaudie/RivalDiff/render.yaml
-- /Users/leonhardaudie/RivalDiff/vercel.json
-- /Users/leonhardaudie/RivalDiff/scripts/record_replay.py
-- /Users/leonhardaudie/RivalDiff/scripts/naive_token_baseline.py
-- /Users/leonhardaudie/RivalDiff/scripts/export_diagram.sh
-- /Users/leonhardaudie/RivalDiff/backend/tests/unit/test_replay_prompt_hash.py
-- /Users/leonhardaudie/RivalDiff/backend/tests/unit/test_phase5_scripts.py
-- /Users/leonhardaudie/RivalDiff/e2e/package.json
-- /Users/leonhardaudie/RivalDiff/e2e/playwright.config.ts
-- /Users/leonhardaudie/RivalDiff/e2e/smoke.spec.ts
-- /Users/leonhardaudie/RivalDiff/.github/workflows/e2e.yml
-- /Users/leonhardaudie/RivalDiff/docs/judge-quickstart.md
+- /Users/leonhardaudie/RivalDiff/backend/app/config/denylist.yaml
+- /Users/leonhardaudie/RivalDiff/backend/app/ingest/url_guard.py
+- /Users/leonhardaudie/RivalDiff/backend/app/ingest/fetcher.py
+- /Users/leonhardaudie/RivalDiff/backend/app/ingest/robots.py
+- /Users/leonhardaudie/RivalDiff/backend/app/ingest/pii.py
+- /Users/leonhardaudie/RivalDiff/backend/app/ingest/__init__.py
+- /Users/leonhardaudie/RivalDiff/backend/app/db/repo.py
+- /Users/leonhardaudie/RivalDiff/backend/app/diff/materiality.py
+- /Users/leonhardaudie/RivalDiff/backend/app/core/orchestrator.py
+- /Users/leonhardaudie/RivalDiff/backend/app/api/routes_runs.py
+- /Users/leonhardaudie/RivalDiff/backend/tests/unit/test_url_guard_ssrf.py
+- /Users/leonhardaudie/RivalDiff/backend/tests/unit/test_bot_wall.py
+- /Users/leonhardaudie/RivalDiff/backend/tests/unit/test_robots_policy.py
+- /Users/leonhardaudie/RivalDiff/backend/tests/unit/test_pii_redaction.py
+- /Users/leonhardaudie/RivalDiff/backend/tests/unit/test_phase6_challenger_regressions.py
+- /Users/leonhardaudie/RivalDiff/backend/tests/integration/test_phase6_live_ingest.py
+- /Users/leonhardaudie/RivalDiff/frontend/src/lib/schemas.ts
+- /Users/leonhardaudie/RivalDiff/frontend/src/pages/Setup.tsx
+- /Users/leonhardaudie/RivalDiff/frontend/src/pages/Progress.tsx
+- /Users/leonhardaudie/RivalDiff/frontend/src/pages/Gate.tsx
+- /Users/leonhardaudie/RivalDiff/frontend/src/tests/phase6.test.tsx
 - /Users/leonhardaudie/RivalDiff/README.md
 - /Users/leonhardaudie/RivalDiff/THIRD_PARTY.md
 - /Users/leonhardaudie/RivalDiff/docs/ai-disclosure.md
-- /Users/leonhardaudie/RivalDiff/HANDOFF.md
 
 ## Checks
 
-- passed: cd /Users/leonhardaudie/RivalDiff && make lint — ruff check ., ruff format --check . (70 files), and eslint . exited 0
-- passed: cd /Users/leonhardaudie/RivalDiff && make test — 123 backend pytest tests (including 3 in test_replay_prompt_hash.py and 6 in test_phase5_scripts.py) and 4 Vitest files / 19 tests exited 0
-- passed: cd /Users/leonhardaudie/RivalDiff/backend && uv run mypy --strict app/core app/diff app/llm ../scripts/record_replay.py ../scripts/naive_token_baseline.py — Success: no issues found in 30 source files (exit 0)
-- passed: cd /Users/leonhardaudie/RivalDiff/frontend && npm run build — tsc --noEmit && vite build exited 0 (177 modules transformed)
-- passed: cd /Users/leonhardaudie/RivalDiff/backend && uv run python ../scripts/naive_token_baseline.py --scenario all --json — Offline deterministic output: S1 80.40%/94.72% saved, S2 84.54%/96.03% saved, S3 short-circuit 0 tokens (100% saved)
-- passed: cd /Users/leonhardaudie/RivalDiff && ./scripts/export_diagram.sh --check — Exit 0 (diagnostics note docs/architecture.mmd scheduled for Phase 8 and mmdc absent locally)
-- passed: Isolated clean-cache uv sync & isolated frontend vite build probes — Gate 2 Challenger verified backend/Dockerfile two-step uv sync with empty UV_CACHE_DIR and isolated frontend/Dockerfile explicit COPY build exit 0
-- not_run: docker compose up --build && npm --prefix e2e test — docker, playwright, mmdc, and gitleaks are not installed on local host; YAML/JSON/TS-syntax/nginx/Dockerfile static checks passed and live execution requires Docker/Playwright host or GitHub Actions after human S1 replay recording
+- passed: cd /Users/leonhardaudie/RivalDiff/backend && uv run pytest -v — 294 passed (0 failed) in 98.55s; includes test_url_guard_ssrf.py (117), test_robots_policy.py (5), test_pii_redaction.py (4), test_bot_wall.py (31), test_phase6_challenger_regressions.py (8), test_phase6_live_ingest.py (6), test_injection_fixture.py (1), test_replay_prompt_hash.py (3), test_schema_sketch_drift.py (3)
+- passed: cd /Users/leonhardaudie/RivalDiff/backend && uv run ruff check . && uv run ruff format --check . — All checks passed; 80 files already formatted
+- passed: cd /Users/leonhardaudie/RivalDiff/backend && uv run mypy --strict app/ — Success: no issues found in 48 source files
+- passed: cd /Users/leonhardaudie/RivalDiff/frontend && npm run lint && npm run test && npm run build — eslint clean; Vitest 5 files / 23 tests passed (incl. phase6.test.tsx); tsc --noEmit && vite build succeeded
+- passed: cd /Users/leonhardaudie/RivalDiff && make lint && make golden — make lint clean; make golden 5/5 passed
+- passed: cd /Users/leonhardaudie/RivalDiff/backend && uv run pip-audit — No known vulnerabilities found
+- failed: cd /Users/leonhardaudie/RivalDiff/frontend && npm audit --audit-level=high — Pre-existing baseline advisories only (react-router-dom 6.x, zod 3.x, vitest/tinypool 2.x, vite/esbuild 5.x requiring breaking major upgrades); zero new Phase 6 dependencies added
+- not_run: gitleaks detect --redact && docker compose up --build && playwright test && mmdc — Unavailable locally (which gitleaks docker playwright mmdc missing); scheduled for CI / Docker-enabled host
 
 ## Constraints and decisions
 
-- HETIC 2026 rules preserved: €0.00 free-only runtime, mandatory HTTP 409 Strategic Stance Gate, GDPR/no-PII, zero hardcoded or logged secrets
-- Zero TBD, TODO, or FIXME placeholders across all Phase 5 files
-- Human-only actions not fabricated: live free-key replay recording (s1/s2) and Render/Vercel dashboard account/env linking
+- HETIC 2026 non-negotiables enforced: EUR 0.00 free-only runtime, mandatory HTTP 409 Strategic Stance Gate, GDPR/PII redaction prior to DB storage and LLM prompts, RFC 9309 robots.txt, zero cookies, zero headless JS against third-party URLs, zero UA rotation or CAPTCHA/bot-wall bypass, zero hardcoded/logged secrets
+- SSRF validation + pre-connect IP pinning enforced on initial request and every manual redirect hop (follow_redirects=False)
+- Prompt freeze v0.9 preserved (backend/app/llm/prompts/* untouched; test_replay_prompt_hash.py and test_schema_sketch_drift.py green)
 
 ## Remaining work
 
-- Human-only: run python3 scripts/record_replay.py --scenario s1 and --scenario s2 with a live free API key and commit replay_call1.json files (required for green .github/workflows/e2e.yml on main)
-- Human-only: link GitHub repo to Render (Frankfurt, free) and Vercel Hobby and configure GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, CORS_ALLOWED_ORIGINS, and GIT_SHA via platform dashboards
-- Docker/CI runtime check: run docker compose up --build and Playwright e2e/smoke.spec.ts on a Docker + Playwright host or via GitHub Actions E2E Smoke workflow once S1 replay_call1.json is committed
+- Human-only (carried from Phase 5/6): record live free-key replay_call1.json for s1 and s2 via python3 scripts/record_replay.py
+- Human-only / external CI: link Render + Vercel dashboards, run gitleaks detect --redact, docker compose up --build, and Playwright E2E
+- Proceed to Phase 7 (P1 stretch features) or Phase 8 (benchmark, mermaid diagrams, final submission)
 
 ## Next steps
 
-1. Record live free-tier replay fixtures with GROQ_API_KEY set: cd backend && uv run python ../scripts/record_replay.py --scenario s1 && uv run python ../scripts/record_replay.py --scenario s2, then commit demo/scenarios/*/replay_call1.json
-2. Link repository to Render (Frankfurt free tier) and Vercel Hobby, set dashboard env vars (GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, CORS_ALLOWED_ORIGINS, GIT_SHA), and verify /healthz, /readyz, and S1-S3 on deployed URL
-3. Run docker compose up -d --build and npm --prefix e2e test (or push to main to run .github/workflows/e2e.yml), then proceed to Phase 6
+1. Run python3 scripts/record_replay.py --scenario s1 and --scenario s2 with a live free API key if live replay verification is desired before Phase 7/8
+2. Run CI / Docker verification (gitleaks, docker compose up --build, Playwright E2E) and link Render/Vercel deployments
+3. Proceed to Phase 7 (P1 stretch features) or Phase 8 per Phase.md go/no-go criteria
 
 ## Blockers
 

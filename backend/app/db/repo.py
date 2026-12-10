@@ -144,6 +144,34 @@ class RunRepository:
             )
             return list(session.exec(stmt).all())
 
+    def get_snapshot(self, snapshot_id: str) -> SnapshotRow | None:
+        """Fetch a snapshot by ID or return None."""
+        with Session(self.engine) as session:
+            return session.get(SnapshotRow, snapshot_id)
+
+    def get_baseline(self, url_hash: str) -> BaselineRow | None:
+        """Fetch a baseline pointer by canonical URL SHA-256 hash or return None."""
+        with Session(self.engine) as session:
+            return session.get(BaselineRow, url_hash)
+
+    def upsert_baseline(self, row: BaselineRow) -> BaselineRow:
+        """Insert or update a baseline pointer keyed by url_hash."""
+        with Session(self.engine) as session:
+            existing = session.get(BaselineRow, row.url_hash)
+            if existing is None:
+                session.add(row)
+                session.commit()
+                session.refresh(row)
+                return row
+            existing.url = row.url
+            existing.snapshot_id = row.snapshot_id
+            existing.created_at = row.created_at
+            existing.expires_at = row.expires_at
+            session.add(existing)
+            session.commit()
+            session.refresh(existing)
+            return existing
+
     def replace_chunks(self, run_id: str, rows: Sequence[DiffChunkRow]) -> None:
         """Replace all diff chunks for a run."""
         with Session(self.engine) as session:

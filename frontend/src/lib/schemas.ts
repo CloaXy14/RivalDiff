@@ -232,6 +232,13 @@ export const NoiseReportSchema = z.object({
 });
 export type NoiseReport = z.infer<typeof NoiseReportSchema>;
 
+export const IngestErrorSchema = z.object({
+  url: z.string(),
+  code: z.string(),
+  message: z.string(),
+});
+export type IngestError = z.infer<typeof IngestErrorSchema>;
+
 export const DiffDetailSchema = z.object({
   raw_changed_blocks: z.number().int(),
   threshold: z.number(),
@@ -242,6 +249,14 @@ export const DiffDetailSchema = z.object({
   uncovered_chunk_ids: z.array(z.string()),
   overflow_chunk_ids: z.array(z.string()),
   unclassified_chunk_ids: z.array(z.string()),
+  redesign_warning: z.boolean().optional(),
+  promo_chunk_ids: z.array(z.string()).optional(),
+  snapshot_langs: z.record(z.string(), z.string()).optional(),
+  non_english_langs: z.record(z.string(), z.string()).optional(),
+  low_content_urls: z.array(z.string()).optional(),
+  bot_wall_urls: z.array(z.string()).optional(),
+  robots_blocked_urls: z.array(z.string()).optional(),
+  ingest_errors: z.array(IngestErrorSchema).optional(),
 });
 export type DiffDetail = z.infer<typeof DiffDetailSchema>;
 
@@ -474,6 +489,12 @@ export const RunDetailSchema = z.object({
 });
 export type RunDetail = z.infer<typeof RunDetailSchema>;
 
+export const PastedUrlSnapshotsSchema = z.object({
+  t_minus_1: z.string().nullable().optional(),
+  t0: z.string().nullable().optional(),
+});
+export type PastedUrlSnapshots = z.infer<typeof PastedUrlSnapshotsSchema>;
+
 export const CreateRunRequestSchema = z.object({
   mode: ModeSchema.optional(),
   scenario_id: z.string().nullable().optional(),
@@ -481,6 +502,7 @@ export const CreateRunRequestSchema = z.object({
   competitor_name: z.string().nullable().optional(),
   urls: z.array(z.string()).max(3).optional(),
   baseline_source: BaselineSourceSchema.optional(),
+  pasted: z.record(z.string(), PastedUrlSnapshotsSchema).optional(),
   chaos_enabled: z.boolean().optional(),
 });
 export type CreateRunRequest = z.infer<typeof CreateRunRequestSchema>;
