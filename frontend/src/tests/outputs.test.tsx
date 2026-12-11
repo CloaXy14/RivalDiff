@@ -141,7 +141,6 @@ function renderOutputsPage(runId = "run_out_01") {
       <ByokProvider>
         <MemoryRouter
           initialEntries={[`/run/${runId}/outputs`]}
-          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
         >
           <Routes>
             <Route path="/run/:id/outputs" element={<Outputs />} />

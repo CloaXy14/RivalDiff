@@ -1,0 +1,2 @@
+# Fake test key in a historic commit (line now marked gitleaks:allow). Real secrets must never be ignored here: rotate and purge instead.
+3128672518c9de3b81f01e1bbcc177176701030b:backend/tests/integration/test_router_chaos.py:generic-api-key:368

@@ -365,7 +365,7 @@ async def test_byok_first(capsys: pytest.CaptureFixture[str]) -> None:
     reg = load_registry()
     msgs, pver, psha = render_classify_messages(_positioning(), "Checkwise", [_sample_chunk()])
     payload = _valid_classify_payload()
-    secret_byok = "AIzaSyByokSecretKey987654321"
+    secret_byok = "AIzaSyByokSecretKey987654321"  # gitleaks:allow (fake test key)
 
     with respx.mock(assert_all_called=False) as mock:
         gem_route = mock.post(GEMINI_FLASH_LITE_URL).mock(return_value=_gemini_ok_response(payload))
