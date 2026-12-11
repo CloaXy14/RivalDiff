@@ -27,10 +27,10 @@ from app.settings import Settings
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GEMINI_FLASH_LITE_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent"
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent"
 )
 GEMINI_FLASH_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 )
 
 
@@ -174,7 +174,7 @@ async def test_429_fallback() -> None:
                 prompt_sha256=psha,
             )
 
-    assert res.provider_id == "gemini_25_flash_lite"
+    assert res.provider_id == "gemini_31_flash_lite"
     assert router.breaker.is_open("groq_gpt_oss_120b")
     assert len(res.attempts) == 2
     assert res.attempts[0].status == "rate_limited"
@@ -238,7 +238,7 @@ async def test_timeout_then_5xx() -> None:
                 prompt_sha256=psha,
             )
 
-    assert res.provider_id == "gemini_25_flash_lite"
+    assert res.provider_id == "gemini_31_flash_lite"
     assert len(res.attempts) == 3
     assert res.attempts[0].status == "timeout_or_5xx"
     assert res.attempts[1].status == "timeout_or_5xx"
@@ -386,7 +386,7 @@ async def test_byok_first(capsys: pytest.CaptureFixture[str]) -> None:
                 prompt_sha256=psha,
             )
 
-    assert res.provider_id == "gemini_25_flash_lite"
+    assert res.provider_id == "gemini_31_flash_lite"
     assert res.is_byok is True
     assert gem_route.called
     assert not groq_route.called
@@ -482,7 +482,7 @@ async def test_chaos_toggle_demo_only() -> None:
                 prompt_sha256=psha,
             )
 
-        assert demo_res.provider_id == "gemini_25_flash_lite"
+        assert demo_res.provider_id == "gemini_31_flash_lite"
         assert demo_res.attempts[0].chaos_injected is True
         assert not groq_route.called
 

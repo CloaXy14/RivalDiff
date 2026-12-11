@@ -138,6 +138,8 @@ test("S1 cached replay completes Gate (with HTTP 409 guard), Draft Review, and v
   ).toBeVisible();
 
   const draftCards = page.locator("article");
+  // count() does not auto-wait; drafts render after the heading.
+  await expect(draftCards.first()).toBeVisible();
   const draftCount = await draftCards.count();
   expect(draftCount).toBeGreaterThan(0);
 

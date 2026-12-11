@@ -21,10 +21,10 @@ from app.settings import Settings
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GEMINI_FLASH_LITE_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent"
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent"
 )
 GEMINI_FLASH_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 )
 
 
@@ -231,8 +231,8 @@ async def test_readyz_returns_configured_providers_with_zero_api_keys_leaked(
     assert body["status"] == "ready"
     by_id = {p["id"]: p for p in body["providers"]}
     assert by_id["groq_gpt_oss_120b"]["available"] is True
-    assert by_id["gemini_25_flash_lite"]["available"] is True
-    assert by_id["gemini_25_flash"]["available"] is True
+    assert by_id["gemini_31_flash_lite"]["available"] is True
+    assert by_id["gemini_35_flash_lite"]["available"] is True
     assert by_id["groq_qwen3_32b"]["available"] is True
     assert by_id["openrouter_free"]["available"] is True
     assert body["open_circuits"] == {}

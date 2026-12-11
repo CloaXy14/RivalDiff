@@ -17,10 +17,10 @@ from app.settings import Settings
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GEMINI_FLASH_LITE_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent"
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent"
 )
 GEMINI_FLASH_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 )
 
 

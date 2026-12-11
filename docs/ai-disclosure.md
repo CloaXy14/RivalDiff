@@ -11,8 +11,8 @@ No paid API, paid plan or credits are used at runtime; enforced by `test_free_on
 | Model | Provider | Role in RivalDiff | Plan | Calls per run | Tokens per run |
 |---|---|---|---|---|---|
 | `openai/gpt-oss-120b` (open-weight) | Groq | Primary for Call #1 (classification) and Call #2 (synthesis) | Groq free tier | 0–2 | Pending Phase 8 `measure_runs.py` (`§8.5`) |
-| `gemini-2.5-flash-lite` | Google AI Studio | Fallback #1 for Call #1, fallback #2 for Call #2 | Free tier (unpaid) | 0 unless fallback | Pending Phase 8 `measure_runs.py` (fallback runs) |
-| `gemini-2.5-flash` | Google AI Studio | Fallback #2 for Call #1, fallback #1 for Call #2 | Free tier (unpaid) | 0 unless fallback | Pending Phase 8 `measure_runs.py` (fallback runs) |
+| `gemini-3.1-flash-lite` | Google AI Studio | Fallback #1 for Call #1 and Call #2 (best S1 grounding in Dec 2026 recordings) (replaces retired `gemini-2.5-flash`) | Free tier (unpaid) | 0 unless fallback | Pending Phase 8 `measure_runs.py` (fallback runs) |
+| `gemini-3.5-flash-lite` | Google AI Studio | Fallback #2 for Call #1 and Call #2 (replaces retired `gemini-2.5-flash-lite`) | Free tier (unpaid) | 0 unless fallback | Pending Phase 8 `measure_runs.py` (fallback runs) |
 | `qwen/qwen3-32b` (open-weight) | Groq | Fallback #3 | Groq free tier | 0 unless fallback | Pending Phase 8 `measure_runs.py` (fallback runs) |
 | `meta-llama/llama-3.3-70b-instruct:free` (open-weight) | OpenRouter | Optional fallback (off in production) | `:free` model | 0 | — |
 | `qwen3:8b` (open-weight) | Ollama (local) | Self-host option | Local, open-weight | 0–2 | Reported by local Ollama usage |

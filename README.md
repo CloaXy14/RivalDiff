@@ -83,7 +83,7 @@ make dev
 | Variable | Purpose |
 |---|---|
 | `GROQ_API_KEY` | Free-tier Groq key for `openai/gpt-oss-120b` (primary) and `qwen/qwen3-32b` (fallback) |
-| `GEMINI_API_KEY` | Google AI Studio unpaid key for `gemini-2.5-flash-lite` and `gemini-2.5-flash` |
+| `GEMINI_API_KEY` | Google AI Studio unpaid key for `gemini-3.1-flash-lite` and `gemini-3.5-flash-lite` |
 | `OPENROUTER_API_KEY` | Optional key for `:free` OpenRouter models (`meta-llama/llama-3.3-70b-instruct:free`) |
 | `OLLAMA_BASE_URL` | Optional local Ollama base URL (for example `http://localhost:11434`) for open-weight `qwen3:8b` |
 | `APP_ENV` | Environment selector (`dev` / `prod` / `test`) |

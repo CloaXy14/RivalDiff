@@ -153,8 +153,8 @@ flowchart LR
 
   subgraph Providers["Free model endpoints"]
     P1["Groq free: openai/gpt-oss-120b"]
-    P2["AI Studio free: gemini-2.5-flash-lite"]
-    P3["AI Studio free: gemini-2.5-flash"]
+    P2["AI Studio free: gemini-3.1-flash-lite"]
+    P3["AI Studio free: gemini-3.5-flash-lite"]
     P4["Groq free: qwen/qwen3-32b"]
     P5["OpenRouter :free (optional key)"]
     P6["Ollama local (self-host only)"]
@@ -714,23 +714,23 @@ providers:
     key_env: GROQ_API_KEY
     params: {temperature: 0.2, reasoning_effort: low, seed: 42}
     json_mode: response_format_json_object
-  - id: gemini_25_flash_lite
+  - id: gemini_35_flash_lite
     kind: gemini
     base_url: https://generativelanguage.googleapis.com/v1beta
-    model: gemini-2.5-flash-lite
+    model: gemini-3.5-flash-lite
     tier: free
     price_per_mtok_eur: 0
     key_env: GEMINI_API_KEY
     params: {temperature: 0.2}
     json_mode: response_mime_type_json
-  - id: gemini_25_flash
+  - id: gemini_31_flash_lite
     kind: gemini
     base_url: https://generativelanguage.googleapis.com/v1beta
-    model: gemini-2.5-flash
+    model: gemini-3.1-flash-lite
     tier: free
     price_per_mtok_eur: 0
     key_env: GEMINI_API_KEY
-    params: {temperature: 0.2, thinking_budget: 0}
+    params: {temperature: 0.2}
     json_mode: response_mime_type_json
   - id: groq_qwen3_32b
     kind: openai_compat
@@ -759,8 +759,8 @@ providers:
     self_host_only: true                   # disabled when APP_ENV=production
 
 chains:
-  classify:   [groq_gpt_oss_120b, gemini_25_flash_lite, gemini_25_flash, groq_qwen3_32b, openrouter_free, ollama_local]
-  synthesize: [groq_gpt_oss_120b, gemini_25_flash, gemini_25_flash_lite, groq_qwen3_32b, openrouter_free, ollama_local]
+  classify:   [groq_gpt_oss_120b, gemini_31_flash_lite, gemini_35_flash_lite, groq_qwen3_32b, openrouter_free, ollama_local]
+  synthesize: [groq_gpt_oss_120b, gemini_31_flash_lite, gemini_35_flash_lite, groq_qwen3_32b, openrouter_free, ollama_local]
 ```
 
 Groq rate limits are counted per model, so `groq_qwen3_32b` is a real fallback when `gpt-oss-120b` hits its token-per-minute cap. Gemini sits second because it runs on separate infrastructure (protection against a Groq-wide outage).
@@ -1166,7 +1166,7 @@ There are templates for `ignore`, `match`, `counter_position` and `double_down`,
 
 ### 5.14 Chaos mode (live fallback demo)
 
-When `ENABLE_CHAOS=true` (on in the deployed demo, **demo-scenario runs only**), the run options include a "Simulate Groq rate limit (429)" toggle. `chaos.maybe_inject` raises `RateLimited(retry_after=30)` for `groq_gpt_oss_120b` on attempt 1 without any network call. The meter then shows `groq_gpt_oss_120b: rate_limited → gemini_25_flash_lite: ok`. The audit log marks the attempt `"chaos_injected": true` for honesty.
+When `ENABLE_CHAOS=true` (on in the deployed demo, **demo-scenario runs only**), the run options include a "Simulate Groq rate limit (429)" toggle. `chaos.maybe_inject` raises `RateLimited(retry_after=30)` for `groq_gpt_oss_120b` on attempt 1 without any network call. The meter then shows `groq_gpt_oss_120b: rate_limited → gemini_35_flash_lite: ok`. The audit log marks the attempt `"chaos_injected": true` for honesty.
 
 ### 5.15 Router tests
 
@@ -1408,7 +1408,7 @@ Exported 2026-12-15T10:42:11Z · app v1.0.0 (git 3e9c1a2) · chain head a3f9…c
 | Call | Attempt | Provider/model | Status | In | Out | Latency |
 |---|---|---|---|---|---|---|
 | 1 | 1 | groq / openai/gpt-oss-120b | rate_limited (chaos) | – | – | 3 ms |
-| 1 | 2 | gemini / gemini-2.5-flash-lite | ok | (provider-reported) | (provider-reported) | (measured) |
+| 1 | 2 | gemini / gemini-3.1-flash-lite | ok | (provider-reported) | (provider-reported) | (measured) |
 Total cost: €0.00 (free tier)
 ```
 
@@ -1909,8 +1909,8 @@ No accounts, no tracking or analytics cookies, no third-party scripts in the SPA
 | Model | Provider | Role in RivalDiff | Plan | Calls per run | Tokens per run |
 |---|---|---|---|---|---|
 | `openai/gpt-oss-120b` (open-weight) | Groq | Primary for Call #1 (classification) and Call #2 (synthesis) | Groq free tier | 0–2 | Measured median/p90 table from `measure_runs.py` (§8.5) |
-| `gemini-2.5-flash-lite` | Google AI Studio | Fallback #1 for Call #1, fallback #2 for Call #2 | Free tier (unpaid) | 0 unless fallback | Same table, fallback runs |
-| `gemini-2.5-flash` | Google AI Studio | Fallback #2 for Call #1, fallback #1 for Call #2 | Free tier (unpaid) | 0 unless fallback | Same |
+| `gemini-3.1-flash-lite` | Google AI Studio | Fallback #1 for Call #1 and Call #2 (best S1 grounding in Dec 2026 recordings) (replaces retired `gemini-2.5-flash`) | Free tier (unpaid) | 0 unless fallback | Same |
+| `gemini-3.5-flash-lite` | Google AI Studio | Fallback #2 for Call #1 and Call #2 (replaces retired `gemini-2.5-flash-lite`) | Free tier (unpaid) | 0 unless fallback | Same table, fallback runs |
 | `qwen/qwen3-32b` (open-weight) | Groq | Fallback #3 | Groq free tier | 0 unless fallback | Same |
 | `meta-llama/llama-3.3-70b-instruct:free` (open-weight) | OpenRouter | Optional fallback (off in production) | `:free` model | 0 | — |
 | `qwen3:8b` (open-weight) | Ollama (local) | Self-host option | Local, open-weight | 0–2 | Reported by Ollama usage |
