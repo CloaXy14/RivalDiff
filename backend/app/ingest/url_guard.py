@@ -17,7 +17,7 @@ from typing import Any
 
 import yaml
 
-RIVALDIFF_USER_AGENT = "RivalDiffBot/1.0 (+https://github.com/rivaldiff/rivaldiff#crawling-policy)"
+RIVALDIFF_USER_AGENT = "RivalDiffBot/1.0 (+https://github.com/CloaXy14/RivalDiff#crawling-policy)"
 
 DEFAULT_DENYLIST_PATH = Path(__file__).resolve().parents[1] / "config" / "denylist.yaml"
 
