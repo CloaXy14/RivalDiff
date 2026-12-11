@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { ByokModal } from "../components/ByokModal";
 import { ApiError, createRun, normalizeErrorPayload } from "../lib/api";
 import { ByokProvider, useByok } from "../lib/byok";
@@ -31,7 +31,7 @@ function TriggerCreateRunHarness() {
 
 describe("BYOK memory-only storage and header injection", () => {
   let setItemSpy: ReturnType<typeof vi.spyOn>;
-  let cookieSetSpy: ReturnType<typeof vi.fn>;
+  let cookieSetSpy: Mock<(value: string) => void>;
   let originalCookieDesc: PropertyDescriptor | undefined;
   let fetchMock: ReturnType<typeof vi.fn>;
 

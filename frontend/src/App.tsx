@@ -149,12 +149,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ByokProvider>
-        <BrowserRouter
-          future={{
-            v7_startTransition: true,
-            v7_relativeSplatPath: true,
-          }}
-        >
+        <BrowserRouter>
           <AppRoutes />
         </BrowserRouter>
       </ByokProvider>
