@@ -24,10 +24,10 @@ providers:
       rpd: 1000
       checked_at: unverified_default
 
-  - id: gemini_25_flash_lite
+  - id: gemini_35_flash_lite
     kind: gemini
     base_url: https://generativelanguage.googleapis.com/v1beta
-    model: gemini-2.5-flash-lite
+    model: gemini-3.5-flash-lite
     tier: free
     price_per_mtok_eur: 0
     key_env: GEMINI_API_KEY
@@ -40,16 +40,15 @@ providers:
       rpd: 1000
       checked_at: unverified_default
 
-  - id: gemini_25_flash
+  - id: gemini_31_flash_lite
     kind: gemini
     base_url: https://generativelanguage.googleapis.com/v1beta
-    model: gemini-2.5-flash
+    model: gemini-3.1-flash-lite
     tier: free
     price_per_mtok_eur: 0
     key_env: GEMINI_API_KEY
     params:
       temperature: 0.2
-      thinking_budget: 0
     json_mode: response_mime_type_json
     limits:
       rpm: 10
@@ -112,15 +111,15 @@ providers:
 chains:
   classify:
     - groq_gpt_oss_120b
-    - gemini_25_flash_lite
-    - gemini_25_flash
+    - gemini_31_flash_lite
+    - gemini_35_flash_lite
     - groq_qwen3_32b
     - openrouter_free
     - ollama_local
   synthesize:
     - groq_gpt_oss_120b
-    - gemini_25_flash
-    - gemini_25_flash_lite
+    - gemini_31_flash_lite
+    - gemini_35_flash_lite
     - groq_qwen3_32b
     - openrouter_free
     - ollama_local
