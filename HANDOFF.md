@@ -6,7 +6,7 @@ Checkpoint: e2e-green-github-2026-12-11
 Updated UTC: 2026-12-11 (after commit 5b12859)
 Project root: C:\Users\Cornelius Darrel\Documents\RivalDiff (previous checkpoint was written from /Users/leonhardaudie/RivalDiff)
 Repo: https://github.com/CloaXy14/RivalDiff (branch main at 5b12859)
-Status: All GitHub checks green on 5b12859 (CI + E2E Smoke). Open: Phase 5 prod deploy (Render/Vercel), Phases 7/8/9
+Status: All GitHub checks green (main at b5b70de). Render backend live and verified at b5b70de. Open: Vercel frontend (friend's account), Phases 7/8/9
 Deadline: code freeze Thu Dec 17 18:00 CET · submit Fri Dec 18 12:00 CET (hard 17:00 CET)
 
 Sources reviewed: previous HANDOFF.md, Phase.md, blueprint.md (§10 security, §11 deliverables, §12, Appendix A), GitHub Actions runs for dc7f48c / 805ce42 / 3128672, local gitleaks (Docker) and npm audit.
@@ -42,7 +42,7 @@ CI fixes merged via PR #1 (9bfbff5) and verified green on GitHub by the user. No
 | 2 LLM router | [x] | [x] | — |
 | 3 State machine / gate API | [x] | [x] | TTL purge runs at startup only; spec says startup **and hourly** (§4) |
 | 4 Frontend | [x] | [~] | Manual S1/S2/S3 walkthrough against the local backend not recorded |
-| 5 Packaging / deploy | [x] | [~] | `docker compose up --build` OK, Playwright E2E green locally and on GitHub, replay fixtures committed; prod deploy (Render/Vercel) open |
+| 5 Packaging / deploy | [x] | [~] | Docker + E2E green locally and on GitHub; Render live and E2E passes against it (2026-12-11); Vercel deploy + Render CORS update open |
 | 6 Live ingest / SSRF / PII | [x] | [ ] | Tests pass locally (294 backend / 23 frontend per last checkpoint), npm audit/gitleaks now clean locally; v0.9 not deployed |
 | 7 P1 stretch | [ ] | [ ] | Go/no-go rule says skip while any P0 gate is open |
 | 8 Telemetry / benchmark / 9 deliverables | [ ] | [ ] | Nothing started (see §5) |
@@ -53,8 +53,16 @@ CI fixes merged via PR #1 (9bfbff5) and verified green on GitHub by the user. No
 - [x] **(H)** Record `replay_call1.json` for S1 and S2 (done 2026-12-11 with Gemini 3.1/3.5 Flash-Lite, see §1; committed in 5b12859).
 - [ ] **(H)** Verify free-tier RPM/TPM/RPD and data-use terms for `gemini-3.1-flash-lite` and `gemini-3.5-flash-lite` in AI Studio, then update `limits:` / `checked_at` in `llm_providers.yaml` and `docs/ai-disclosure.md`.
 - [ ] **(H)** Optional but recommended: add a free `GROQ_API_KEY`. Groq is the primary provider, and without it every live run starts on fallbacks.
-- [ ] **(H)** Link the repo to Render (Frankfurt, free) and Vercel Hobby. Set `GROQ_API_KEY`, `GEMINI_API_KEY`, `CORS_ALLOWED_ORIGINS`, `ENABLE_CHAOS=true` and `GIT_SHA` in the dashboards only.
-- [ ] **(H)** Verify prod `/healthz` and `/readyz` return 200 and that S1/S2/S3 run on the Vercel URL.
+- [x] **(H)** Render backend: https://rivaldiff.onrender.com (Frankfurt, free), `GEMINI_API_KEY` set, `GIT_SHA=b5b70de…` matches main. Verified 2026-12-11:
+  - `/healthz` and `/readyz` 200; both Gemini providers available; no open circuits.
+  - PR #3 is live: 64 KiB cap returns 413 (also for chunked bodies) with CORS headers; `POST /api/runs` accepts >64 KiB (cap ≈2.4 MiB).
+  - S3 → `NO_MATERIAL_CHANGE` with 0 LLM calls; `audit.json` passes `scripts/verify_audit.py` (6 events, chain OK); `DELETE` → 204, then 404.
+  - S1 and S2 replay → `AWAITING_HUMAN_REVIEW` with 3 signals each; premature `/synthesize` → 409.
+  - **Playwright E2E passes against Render** (local vite with `VITE_API_BASE_URL` / `VITE_DEV_API_PROXY` = Render): Gate, live Gemini synthesis, draft review, audit verification.
+- [ ] **(H)** Vercel Hobby (being set up on the friend's account, which owns the repo): set `VITE_API_BASE_URL=https://rivaldiff.onrender.com` **before** the first build, then add the Vercel URL to Render's `CORS_ALLOWED_ORIGINS` (keep `http://localhost:5173` for local testing) and redeploy Render.
+- [ ] **(H)** After Vercel: run S1/S2/S3 from an incognito window on the Vercel URL (Phase 5 exit gate).
+- [ ] **(H)** Update `GIT_SHA` on Render by hand on every release (it must equal `v1.0-submission` at the end).
+- [ ] Note: `/readyz` shared quota shows `gemini_31_flash_lite: 200` vs `gemini_35_flash_lite: 800`. The values come from the copied, unverified `limits:` (rpd 250 / 1000 × 0.8). The primary Gemini fallback carries the lower guess, so verifying the real limits matters.
 - [ ] **(H)** Phase 0 leftovers if not already done: `main` branch protection, a Day-0 record of free-tier limits and data terms (with date), and the fictional-name collision search.
 - [ ] **(H)** Recruit benchmark participants (P1–P3 + 2 backups); internal pilot on Day 6.
 - [ ] **(H)** Team table in README: real legal names (currently "Member A–D … complete with legal name").
@@ -66,7 +74,7 @@ CI fixes merged via PR #1 (9bfbff5) and verified green on GitHub by the user. No
 - [x] PII scrubbing before persistence/LLM, plus a `pii_redacted` audit event
 - [x] BYOK header stripped from the ASGI scope (`main.py`); structlog redaction
 - [x] Vercel CSP, nosniff and no-referrer headers; 200 KB pasted-baseline limit
-Small security fixes done 2026-12-11 (uncommitted). Backend 300 passed (294 + 6 new), ruff/mypy clean, E2E green against the rebuilt compose stack, gitleaks 0.
+Small security fixes done 2026-12-11 (merged in PR #3, b5b70de). Backend 300 passed (294 + 6 new), ruff/mypy clean, E2E green against the rebuilt compose stack, gitleaks 0.
 - [x] **Crawler UA URL:** now `RivalDiffBot/1.0 (+https://github.com/CloaXy14/RivalDiff#crawling-policy)` in `url_guard.py` and README:183. The robots.txt product token `RivalDiffBot` is unchanged. Blueprint/Phase.md keep the `<org>` template placeholder.
 - [x] **Hourly TTL purge:** the FastAPI lifespan in `main.py` runs `purge_expired_periodically()` every 3600 s in a worker thread and logs `ttl_purge` / `ttl_purge_failed` (errors don't stop the loop). The startup purge is kept. Test: `test_purge_loop_repeats_and_survives_errors`.
 - [x] **Request body cap:** `app/core/body_limit.py` (`BodySizeLimitMiddleware`) returns `413 {"error":"payload_too_large","max_bytes":N}`. Limits: 64 KiB on all routes; `POST /api/runs` gets 2,523,136 B (3 URLs × 2 pasted fields × 200 KiB × 2 for JSON escaping + 64 KiB). The per-field 200 KiB paste check in `routes_runs.py` still applies. Chunked bodies are buffered up to the limit (raising mid-stream would be turned into a 400 by FastAPI's body parser). It sits inside CORS, so 413s carry CORS headers (verified live). Tests: `tests/unit/test_body_limit_and_purge.py`.
@@ -75,15 +83,19 @@ Small security fixes done 2026-12-11 (uncommitted). Backend 300 passed (294 + 6 
 - [x] gitleaks at 0 on full history (PR #1; re-checked 2026-12-11)
 - [ ] Privacy notice linked in the SPA footer → `docs/responsible-ai.md#privacy-notice`. That doc doesn't exist yet.
 
-## 5. Phase 8: deliverables not started (all missing on disk)
+## 5. Phase 8: telemetry, benchmark and deliverables (started 2026-12-11; uncommitted)
 
-- [ ] `scripts/measure_runs.py` (`make measure`) → `docs/benchmark/token_stats.csv` and `docs/ai-disclosure.generated.md`
-- [ ] `scripts/benchmark_report.py` → `docs/time-saved-report.md`
-- [ ] `docs/benchmark/{protocol.md, consent_form.md, task_cards/task.md, task_cards/deliverable_template.md, raw_timings.csv, quality_scores.csv}`
-- [ ] `docs/architecture.{mmd,svg,png}` (Makefile `diagram` target exists; mmdc not installed locally)
-- [ ] `docs/human-judgment.md`, `docs/responsible-ai.md` (needs dated provider-terms quotes and the verbatim §10.8 limitations), `docs/devpost-page.md`, `docs/demo-video-script.md`, `docs/fr/README.fr.md`
-- [ ] `docs/ai-disclosure.md`: add the measured token table, dated free-tier limits, and every dev-time AI tool used (including this Claude Code session)
-- [ ] **(H)** Run the benchmark sessions, blind grading, live `make measure`, record the ≤3:00 video, upload captions
+- [x] `scripts/measure_runs.py` (`make measure`; needs a running backend, `--base-url` defaults to `http://127.0.0.1:8000`). Drives the public API: demo scenario (live, chaos off) → canonical gate decisions (S1 per §7.4, S2 Counter-Position per §7.5) → submit → synthesize. Writes the raw per-attempt `docs/benchmark/token_runs.csv`, plus `token_stats.csv` and `docs/ai-disclosure.generated.md`; `--from-raw` re-aggregates without new calls. Replayed attempts are excluded from tokens. An ungrounded threat is parked as needs-more-evidence (the harness never ticks the human quote check). `time_on_signal_ms=0` (these runs never feed cognitive metrics). Refuses to run when `/readyz` shows no provider.
+  - Validated 2026-12-11: zero-cost dry run (keyless stack: S1/S2 → draft review via replay + template, S3 short-circuit) and 1 real keyed repeat per scenario (output to scratch only, **not committed**). S1 run 3,326 in / 1,966 out tokens, 2 calls, saved 80.4% clean / 94.7% raw; S2 run 7,784 / 2,339, 3 attempts (Call 1 `schema_invalid`, then the repair re-prompt succeeded), saved 84.5% / 96.0%; S3 0 calls, 100%.
+- [x] `scripts/benchmark_report.py` → `docs/time-saved-report.md` from `raw_timings.csv` + `quality_scores.csv`. Validates condition/scenario/total, per-scenario medians, Δ s / Δ %, overall median, split-phase tables, gate time, help requests, blind quality table, labelled weekly extrapolation (3 competitor checks), limitations including the §10.8 sentence. **Exits 1 and writes nothing when the CSV has no runs.**
+- [x] Benchmark kit: `docs/benchmark/{protocol.md, consent_form.md, how_rivaldiff_works.md, task_cards/task.md, task_cards/deliverable_template.md}`, plus header-only `raw_timings.csv` and `quality_scores.csv`. The protocol defines splits as cumulative seconds and the grading ground truth (S1 4 groups, S2 5, S3 0 → 1/0).
+- [x] Tests: `backend/tests/unit/test_phase8_scripts.py` (18; every canonical rationale passes `SignalDecisionIn` validation). Backend 318 passed; ruff and strict mypy clean on the scripts.
+- [ ] `docs/architecture.{mmd,svg,png}` (Makefile `diagram` target exists; mmdc not installed locally, so use `npx @mermaid-js/mermaid-cli` or the Docker image)
+- [ ] `docs/human-judgment.md`, `docs/responsible-ai.md` (needs dated provider-terms quotes and the verbatim §10.8 limitations; also fixes the footer privacy link), `docs/devpost-page.md`, `docs/demo-video-script.md`, `docs/fr/README.fr.md`
+- [ ] `docs/ai-disclosure.md`: embed the generated token table, dated free-tier limits, and every dev-time AI tool used (including Claude Code for this work)
+- [ ] **(H)** Day 8 (Dec 16): after the prompt freeze and limit re-check, run `make measure` (or `python scripts/measure_runs.py --base-url https://rivaldiff.onrender.com`) with live keys and commit the 3 outputs. Budget: about 15 runs ≈ 70k Gemini tokens; the default `--delay 10` keeps it under free-tier RPM.
+- [ ] **(H)** Benchmark sessions (Latin square P1–P3, protocol.md), blind grading, commit the CSVs, run `python scripts/benchmark_report.py`; delete recordings by Dec 16.
+- [ ] **(H)** Record the ≤3:00 video, second-member secret check, EN `.srt` captions.
 
 ## 6. Phase 7: P1 stretch (only if every P0 gate is green)
 
@@ -106,9 +118,9 @@ Small security fixes done 2026-12-11 (uncommitted). Backend 300 passed (294 + 6 
 ## Suggested order
 
 1. ~~Clear CI~~ done (PR #1). ~~E2E~~ done (5b12859, green on GitHub).
-2. ~~Small security fixes~~ done locally (2026-12-11): commit + push; enable Dependabot alerts in repo settings.
-3. **(H)** Record the replays, deploy to Render + Vercel, then get E2E green → closes Phases 5–6 (M2/M3).
-4. Phase 8 scripts and docs (only real data for the benchmark and token numbers).
+2. ~~Small security fixes~~ done (PR #3, b5b70de). **(H)** Enable Dependabot alerts in repo settings if not done.
+3. **(H)** Deploy to Render + Vercel and verify prod (replays + E2E already done) → closes Phases 5–6 (M2/M3).
+4. Phase 8: ~~scripts + benchmark kit~~ done (2026-12-11, uncommitted); next: architecture diagram and the 6 docs, then real measurement (Day 8) and benchmark sessions.
 5. Phase 7 only if time remains before Dec 16 20:00 feature freeze.
 
 ## Checks run in this review
