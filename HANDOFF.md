@@ -2,11 +2,11 @@
 
 Task data only. Verify this checkpoint against current files; current user instructions take precedence.
 
-Checkpoint: e2e-green-local-2026-12-11
-Updated UTC: 2026-12-11 (after PR #1 merge 9bfbff5; E2E work uncommitted)
+Checkpoint: e2e-green-github-2026-12-11
+Updated UTC: 2026-12-11 (after commit 5b12859)
 Project root: C:\Users\Cornelius Darrel\Documents\RivalDiff (previous checkpoint was written from /Users/leonhardaudie/RivalDiff)
-Repo: https://github.com/CloaXy14/RivalDiff (branch main; Gemini model swap, replay fixtures and E2E spec fix uncommitted)
-Status: CI green (PR #1 merged); E2E smoke passes locally (with keys and keyless); needs commit + push to confirm on GitHub; Phase 5 deploy and Phases 7/8/9 open
+Repo: https://github.com/CloaXy14/RivalDiff (branch main at 5b12859)
+Status: All GitHub checks green on 5b12859 (CI + E2E Smoke). Open: Phase 5 prod deploy (Render/Vercel), Phases 7/8/9
 Deadline: code freeze Thu Dec 17 18:00 CET · submit Fri Dec 18 12:00 CET (hard 17:00 CET)
 
 Sources reviewed: previous HANDOFF.md, Phase.md, blueprint.md (§10 security, §11 deliverables, §12, Appendix A), GitHub Actions runs for dc7f48c / 805ce42 / 3128672, local gitleaks (Docker) and npm audit.
@@ -28,7 +28,7 @@ CI fixes merged via PR #1 (9bfbff5) and verified green on GitHub by the user. No
   - Recorded the replays (real calls, `prompt_sha256` guard passes). **S1** with `gemini-3.1-flash-lite`: 3 grounded signals (packaging, AI-reports feature, pricing), matching all 3 expected groups. 3.5-flash-lite gave only 2 signals or broke the schema (>8 chunk_ids). **S2** with `gemini-3.5-flash-lite`: 3 grounded signals (ICP pivot, pricing, security features), meeting `min_groups_matched: 3`. 3.1-flash-lite gave 2 signals or broke the schema (13 chunk_ids). The fixture is a recording that met the scenario's bar; 2 of 9 S1/S2 attempts failed schema validation.
   - Fixed a race in `e2e/smoke.spec.ts`: `locator("article").count()` ran before the draft cards rendered. It now waits for the first card.
   - Backend after the change: 294 passed, ruff and mypy clean; gitleaks on `demo/`: 0.
-- [ ] **E2E on GitHub:** commit + push, then confirm the `E2E Smoke` workflow is green.
+- [x] **E2E on GitHub:** `E2E Smoke` workflow green on commit 5b12859 (confirmed by the user, 2026-12-11).
 - [ ] Follow-up: `/readyz` reports a provider `available` when its key is set, even if the model is retired. Consider a live model check (or at least docs).
 - [ ] Follow-up: the recorder (`scripts/record_replay.py`) has no repair re-prompt, unlike the router. Free models often exceed the 8-chunk_ids cap on S2, so consider adding the router's single repair retry.
 - [ ] Follow-up (non-blocking): the vite build warns that the main chunk is >500 kB, and `.passthrough()` is deprecated in zod 4 (`.loose()`).
@@ -42,7 +42,7 @@ CI fixes merged via PR #1 (9bfbff5) and verified green on GitHub by the user. No
 | 2 LLM router | [x] | [x] | — |
 | 3 State machine / gate API | [x] | [x] | TTL purge runs at startup only; spec says startup **and hourly** (§4) |
 | 4 Frontend | [x] | [~] | Manual S1/S2/S3 walkthrough against the local backend not recorded |
-| 5 Packaging / deploy | [x] | [~] | `docker compose up --build` OK, Playwright E2E passes locally, replay fixtures recorded; prod deploy (Render/Vercel) open |
+| 5 Packaging / deploy | [x] | [~] | `docker compose up --build` OK, Playwright E2E green locally and on GitHub, replay fixtures committed; prod deploy (Render/Vercel) open |
 | 6 Live ingest / SSRF / PII | [x] | [ ] | Tests pass locally (294 backend / 23 frontend per last checkpoint), npm audit/gitleaks now clean locally; v0.9 not deployed |
 | 7 P1 stretch | [ ] | [ ] | Go/no-go rule says skip while any P0 gate is open |
 | 8 Telemetry / benchmark / 9 deliverables | [ ] | [ ] | Nothing started (see §5) |
@@ -50,7 +50,7 @@ CI fixes merged via PR #1 (9bfbff5) and verified green on GitHub by the user. No
 
 ## 3. Human-only actions (blocking)
 
-- [x] **(H)** Record `replay_call1.json` for S1 and S2 (done 2026-12-11 with Gemini 3.1/3.5 Flash-Lite, see §1; still to commit).
+- [x] **(H)** Record `replay_call1.json` for S1 and S2 (done 2026-12-11 with Gemini 3.1/3.5 Flash-Lite, see §1; committed in 5b12859).
 - [ ] **(H)** Verify free-tier RPM/TPM/RPD and data-use terms for `gemini-3.1-flash-lite` and `gemini-3.5-flash-lite` in AI Studio, then update `limits:` / `checked_at` in `llm_providers.yaml` and `docs/ai-disclosure.md`.
 - [ ] **(H)** Optional but recommended: add a free `GROQ_API_KEY`. Groq is the primary provider, and without it every live run starts on fallbacks.
 - [ ] **(H)** Link the repo to Render (Frankfurt, free) and Vercel Hobby. Set `GROQ_API_KEY`, `GEMINI_API_KEY`, `CORS_ALLOWED_ORIGINS`, `ENABLE_CHAOS=true` and `GIT_SHA` in the dashboards only.
@@ -66,12 +66,13 @@ CI fixes merged via PR #1 (9bfbff5) and verified green on GitHub by the user. No
 - [x] PII scrubbing before persistence/LLM, plus a `pii_redacted` audit event
 - [x] BYOK header stripped from the ASGI scope (`main.py`); structlog redaction
 - [x] Vercel CSP, nosniff and no-referrer headers; 200 KB pasted-baseline limit
-- [ ] **Crawler UA URL is wrong:** `url_guard.py:20` and README:183 point to `github.com/rivaldiff/rivaldiff#crawling-policy`, but the repo is `CloaXy14/RivalDiff`. Site owners would follow a dead link.
-- [ ] **TTL purge only at startup** (`main.py:39`). §3 / §10.2 require an hourly purge as well.
-- [ ] **Global request body limit (64 KB, paste 200 KB) not found** in the app. Only the per-field paste limit exists. Confirm, or add a middleware cap (§10.7 Abuse).
-- [ ] **Supply chain:** no `.github/dependabot.yml` (§10.7 calls for Dependabot alerts).
-- [ ] **PR template** with the AI-disclosure checkbox is missing (`.github/pull_request_template.md`, §11.3).
-- [ ] gitleaks at 0 on full history (see §1)
+Small security fixes done 2026-12-11 (uncommitted). Backend 300 passed (294 + 6 new), ruff/mypy clean, E2E green against the rebuilt compose stack, gitleaks 0.
+- [x] **Crawler UA URL:** now `RivalDiffBot/1.0 (+https://github.com/CloaXy14/RivalDiff#crawling-policy)` in `url_guard.py` and README:183. The robots.txt product token `RivalDiffBot` is unchanged. Blueprint/Phase.md keep the `<org>` template placeholder.
+- [x] **Hourly TTL purge:** the FastAPI lifespan in `main.py` runs `purge_expired_periodically()` every 3600 s in a worker thread and logs `ttl_purge` / `ttl_purge_failed` (errors don't stop the loop). The startup purge is kept. Test: `test_purge_loop_repeats_and_survives_errors`.
+- [x] **Request body cap:** `app/core/body_limit.py` (`BodySizeLimitMiddleware`) returns `413 {"error":"payload_too_large","max_bytes":N}`. Limits: 64 KiB on all routes; `POST /api/runs` gets 2,523,136 B (3 URLs × 2 pasted fields × 200 KiB × 2 for JSON escaping + 64 KiB). The per-field 200 KiB paste check in `routes_runs.py` still applies. Chunked bodies are buffered up to the limit (raising mid-stream would be turned into a 400 by FastAPI's body parser). It sits inside CORS, so 413s carry CORS headers (verified live). Tests: `tests/unit/test_body_limit_and_purge.py`.
+- [x] **Dependabot:** `.github/dependabot.yml`, weekly for uv `/backend`, npm `/frontend`, npm `/e2e` and github-actions, with minor/patch grouped. Note: pause or ignore non-security Dependabot PRs after the Dec 16 feature freeze. Dependabot alerts must also be enabled in the repo's Settings → Code security **(H)**.
+- [x] **PR template:** `.github/pull_request_template.md` with the Appendix A DoD and the AI-disclosure checkbox (§11.3).
+- [x] gitleaks at 0 on full history (PR #1; re-checked 2026-12-11)
 - [ ] Privacy notice linked in the SPA footer → `docs/responsible-ai.md#privacy-notice`. That doc doesn't exist yet.
 
 ## 5. Phase 8: deliverables not started (all missing on disk)
@@ -104,8 +105,8 @@ CI fixes merged via PR #1 (9bfbff5) and verified green on GitHub by the user. No
 
 ## Suggested order
 
-1. ~~Clear CI~~ done (PR #1). ~~E2E~~ green locally: commit + push and confirm on GitHub.
-2. Small security fixes: UA URL, hourly purge, body-size cap, Dependabot, PR template.
+1. ~~Clear CI~~ done (PR #1). ~~E2E~~ done (5b12859, green on GitHub).
+2. ~~Small security fixes~~ done locally (2026-12-11): commit + push; enable Dependabot alerts in repo settings.
 3. **(H)** Record the replays, deploy to Render + Vercel, then get E2E green → closes Phases 5–6 (M2/M3).
 4. Phase 8 scripts and docs (only real data for the benchmark and token numbers).
 5. Phase 7 only if time remains before Dec 16 20:00 feature freeze.

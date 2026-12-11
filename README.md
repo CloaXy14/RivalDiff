@@ -180,7 +180,7 @@ cd backend && uv run pytest tests/unit/test_replay_prompt_hash.py && cd ..
 
 RivalDiff only inspects public B2B product, pricing, positioning, and changelog pages at a founder's explicit request. For live public URL fetching, RivalDiff operates under these hard bounds:
 
-- **Honest identification:** Identifies itself as `RivalDiffBot/1.0 (+https://github.com/rivaldiff/rivaldiff#crawling-policy)` and never spoofs browser User-Agent strings.
+- **Honest identification:** Identifies itself as `RivalDiffBot/1.0 (+https://github.com/CloaXy14/RivalDiff#crawling-policy)` and never spoofs browser User-Agent strings.
 - **RFC 9309 `robots.txt` compliance:** Checks `https://<host>/robots.txt` before every fetch (`4xx` permits fetching per RFC 9309; `5xx`, timeouts, or `Disallow` rules block the URL and offer manual text paste instead).
 - **Minimal request footprint:** At most `1` HTTP `GET` per URL per run, at least `1` second between requests to the same host, maximum `3` URLs per run, `2 MB` max body, and IP rate limits enforced by `slowapi`.
 - **No private data, cookies, or bot-wall bypass:** Sends no `Cookie` headers, never logs into private accounts, stops immediately without retrying when HTTP `403`/`429`/`503` challenge markers appear, blocks social/personal-profile domains (`linkedin.com`, `/team`, `/careers`, `/author/`), and scrubs incidental email/phone/handle strings before storage or LLM prompts.
