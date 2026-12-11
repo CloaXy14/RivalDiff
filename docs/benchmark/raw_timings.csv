@@ -1,0 +1,1 @@
+run_id,participant,condition,scenario,order,start_utc,end_utc,total_s,split1_s,split2_s,split3_s,onboarding_s,help_requests,tokens_in,tokens_out,llm_calls,provider,fallbacks,notes
