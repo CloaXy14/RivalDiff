@@ -377,7 +377,7 @@ def test_export_diagram_script_check_and_mock_mmdc(tmp_path: Path) -> None:
     assert f"-i {input_mmd} -o {out_svg}" in calls[0]
     assert f"-i {input_mmd} -o {out_png}" in calls[1]
     assert "-b white" in calls[1]
-    assert "-w 2400" in calls[1]
+    assert "--size 2400" in calls[1]
 
     missing_proc = subprocess.run(
         [
