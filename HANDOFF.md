@@ -90,7 +90,10 @@ Small security fixes done 2026-12-11 (merged in PR #3, b5b70de). Backend 300 pas
 - [x] `scripts/benchmark_report.py` → `docs/time-saved-report.md` from `raw_timings.csv` + `quality_scores.csv`. Validates condition/scenario/total, per-scenario medians, Δ s / Δ %, overall median, split-phase tables, gate time, help requests, blind quality table, labelled weekly extrapolation (3 competitor checks), limitations including the §10.8 sentence. **Exits 1 and writes nothing when the CSV has no runs.**
 - [x] Benchmark kit: `docs/benchmark/{protocol.md, consent_form.md, how_rivaldiff_works.md, task_cards/task.md, task_cards/deliverable_template.md}`, plus header-only `raw_timings.csv` and `quality_scores.csv`. The protocol defines splits as cumulative seconds and the grading ground truth (S1 4 groups, S2 5, S3 0 → 1/0).
 - [x] Tests: `backend/tests/unit/test_phase8_scripts.py` (18; every canonical rationale passes `SignalDecisionIn` validation). Backend 318 passed; ruff and strict mypy clean on the scripts.
-- [ ] `docs/architecture.{mmd,svg,png}` (Makefile `diagram` target exists; mmdc not installed locally, so use `npx @mermaid-js/mermaid-cli` or the Docker image)
+- [x] `docs/architecture.{mmd,svg,png}` (2026-12-11): written from the code at 9572004, not copied from blueprint §2.1. It shows 3 ingest paths (demo, live, paste), the request guards, Call 1 replay (replay mode plus the demo-only fallback), the template gap-fill, and drafts going to SQLite with the browser polling the run JSON. Wayback is left out (Phase 7). `make diagram` works again: mermaid-cli 12 dropped `-w`, so `export_diagram.sh` now passes `--size 2400` and falls back to `npx -p @mermaid-js/mermaid-cli@12.2.0`. Test and blueprint/Phase.md export notes updated; 6/6 script tests pass.
+  - [ ] Replace the embedded Mermaid in blueprint §2.1 with `docs/architecture.mmd` (they differ now)
+  - [ ] Embed `docs/architecture.png` in README (§11.1 done criterion) and update the README "Phases 7–9" row
+  - [ ] Devpost gallery: the diagram is portrait (1379×2400); use a landscape export of the README 5-stage diagram there and link the full one. Use the PNG, not the SVG (its labels are HTML that some viewers don't show).
 - [ ] `docs/human-judgment.md`, `docs/responsible-ai.md` (needs dated provider-terms quotes and the verbatim §10.8 limitations; also fixes the footer privacy link), `docs/devpost-page.md`, `docs/demo-video-script.md`, `docs/fr/README.fr.md`
 - [ ] `docs/ai-disclosure.md`: embed the generated token table, dated free-tier limits, and every dev-time AI tool used (including Claude Code for this work)
 - [ ] **(H)** Day 8 (Dec 16): after the prompt freeze and limit re-check, run `make measure` (or `python scripts/measure_runs.py --base-url https://rivaldiff.onrender.com`) with live keys and commit the 3 outputs. Budget: about 15 runs ≈ 70k Gemini tokens; the default `--delay 10` keeps it under free-tier RPM.
@@ -120,7 +123,7 @@ Small security fixes done 2026-12-11 (merged in PR #3, b5b70de). Backend 300 pas
 1. ~~Clear CI~~ done (PR #1). ~~E2E~~ done (5b12859, green on GitHub).
 2. ~~Small security fixes~~ done (PR #3, b5b70de). **(H)** Enable Dependabot alerts in repo settings if not done.
 3. **(H)** Deploy to Render + Vercel and verify prod (replays + E2E already done) → closes Phases 5–6 (M2/M3).
-4. Phase 8: ~~scripts + benchmark kit~~ done (2026-12-11, uncommitted); next: architecture diagram and the 6 docs, then real measurement (Day 8) and benchmark sessions.
+4. Phase 8: ~~scripts + benchmark kit~~ done (merged in PR #10); ~~architecture diagram~~ done (2026-12-11); next: the 6 docs, then real measurement (Day 8) and benchmark sessions.
 5. Phase 7 only if time remains before Dec 16 20:00 feature freeze.
 
 ## Checks run in this review
