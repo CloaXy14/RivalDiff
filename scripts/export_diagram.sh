@@ -44,8 +44,9 @@ if [[ -n "${MMDC_BIN:-}" ]]; then
   fi
 elif command -v mmdc >/dev/null 2>&1; then
   MMDC_CMD=("mmdc")
-elif command -v npx >/dev/null 2>&1 && npx --no-install mmdc --version >/dev/null 2>&1; then
-  MMDC_CMD=("npx" "--no-install" "mmdc")
+elif command -v npx >/dev/null 2>&1; then
+  # Pinned: mermaid-cli 12 replaced -w with --size.
+  MMDC_CMD=("npx" "-y" "-p" "@mermaid-js/mermaid-cli@12.2.0" "mmdc")
 fi
 
 MISSING_INPUT=0
@@ -95,6 +96,6 @@ fi
 mkdir -p "$(dirname "$OUT_SVG")" "$(dirname "$OUT_PNG")"
 
 "${MMDC_CMD[@]}" -i "$INPUT_MMD" -o "$OUT_SVG"
-"${MMDC_CMD[@]}" -i "$INPUT_MMD" -o "$OUT_PNG" -b white -w 2400
+"${MMDC_CMD[@]}" -i "$INPUT_MMD" -o "$OUT_PNG" -b white --size 2400
 
 echo "Exported $OUT_SVG and $OUT_PNG from $INPUT_MMD"

@@ -389,7 +389,7 @@ Read `blueprint.md` sections `§2.1`, `§6.8`, `§8.5`, `§9.1`–`§9.10`, `§1
 1. Implement `scripts/measure_runs.py` (`make measure`): runs S1, S2, and S3 live 5 times each with chaos off and canonical stances (`§7.4`–`§7.5`), writing `docs/benchmark/token_stats.csv` and `docs/ai-disclosure.generated.md` (median/p90 prompt, completion, reasoning tokens, calls/run, attempts/call, fallback rate, latency, `saved_clean` & `saved_raw`).
 2. Implement `scripts/benchmark_report.py`: reads `raw_timings.csv` + `quality_scores.csv` and generates `docs/time-saved-report.md` (`§9.10`) with zero hand-typed numbers (per-scenario & median time savings, split times, quality recall/FP table, Stance Gate thinking time, illustrative weekly extrapolation, and `§9.9` limitations).
 3. Author the benchmark materials (`protocol.md`, `consent_form.md`, `task.md`, `deliverable_template.md`, CSV headers) from `§9.2`–`§9.8`.
-4. Author `docs/architecture.mmd` (`§2.1`) verified against the live codebase and export `.svg` + `.png` (`-b white -w 2400`) via `scripts/export_diagram.sh`.
+4. Author `docs/architecture.mmd` (`§2.1`) verified against the live codebase and export `.svg` + `.png` (`-b white --size 2400`) via `scripts/export_diagram.sh`.
 5. Complete all remaining deliverables (`§11.1`):
    - `docs/ai-disclosure.md`: runtime models, dated Day-0/Day-8 free-tier limits, generated measured token table, full development-time AI table (including Antigravity Claude & Gemini drafting of `blueprint.md` + `Phase.md`), and third-party OSS/templates.
    - `docs/human-judgment.md`: agent-vs-human responsibility table, closed-loop gate design rationale, and aggregated `cognitive_metrics`.

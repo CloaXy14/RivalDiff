@@ -1,0 +1,99 @@
+---
+config:
+  flowchart:
+    wrappingWidth: 260
+---
+%% RivalDiff architecture (blueprint §2.1). Source for docs/architecture.{svg,png}: run `make diagram`.
+%% Checked against the code at main 9572004 on 2026-12-11. Run states: blueprint §2.3.
+%% Colours: green = deterministic code (0 tokens), blue = LLM calls (dashed = external service), orange = human checkpoint.
+flowchart TB
+  subgraph Client["Browser: React SPA on Vercel Hobby"]
+    Setup["Setup<br/>demo, live URLs or pasted page"]
+    Progress["Progress<br/>polls the run every 1 s"]
+    Gate["Strategic Stance Gate<br/>blind gut call, then verdict,<br/>stance and rationale"]
+    Outputs["Outputs<br/>accept, edit or reject each DRAFT"]
+    AuditPg["Audit export<br/>JSON and Markdown"]
+    Meter["Frugality Meter<br/>calls, tokens, % saved, €0.00"]
+    BYOK["BYOK key<br/>browser memory only"]
+  end
+
+  subgraph API["FastAPI on Render free tier, Frankfurt (Docker)"]
+    Edge["Request guards<br/>CORS, 64 KiB body cap, per-IP rate limit,<br/>BYOK key stripped before logging"]
+    Orch["Orchestrator and state machine<br/>illegal transition = HTTP 409"]
+
+    subgraph Ingest["Ingest: 0 tokens"]
+      Demo["Demo fixtures<br/>3 scenarios on .example domains"]
+      Live["Live fetch<br/>URL guard: SSRF check per hop, IP pinning, denylists<br/>robots.txt (RFC 9309), 1 request per URL, no cookies"]
+      Paste["Pasted HTML or text<br/>200 KB per field"]
+      Extract["Extractor and PII scrubber<br/>emails, phones, handles, testimonials"]
+    end
+
+    subgraph DiffEngine["Diff engine: 0 tokens"]
+      Diff["Normalize, mask noise,<br/>align blocks, score materiality"]
+      Mat{"Any chunk<br/>score ≥ 0.45?"}
+    end
+
+    subgraph LLMLayer["LLM layer"]
+      Router["LLM router<br/>retry, repair re-prompt, circuit breaker,<br/>shared quota, demo 429 toggle"]
+      Providers["External free model APIs, tried in order<br/>1. Groq gpt-oss-120b<br/>2. AI Studio gemini-3.1-flash-lite<br/>3. AI Studio gemini-3.5-flash-lite<br/>4. Groq qwen3-32b<br/>5. OpenRouter :free (optional key)<br/>6. Ollama (self-host only)"]
+      Replay["Recorded Call 1<br/>demo scenarios only"]
+      Verify["Citation verifier<br/>exact quotes, provenance from code,<br/>evidence strength"]
+      SynVal["Synthesis validators<br/>coverage, stance, numbers"]
+      Tmpl["Template synthesizer<br/>0 tokens"]
+    end
+
+    GateAPI["Gate enforcer<br/>synthesize = 409 until every<br/>signal has a valid decision"]
+    Audit["Audit log<br/>append-only SHA-256 hash chain"]
+    Tele["Telemetry<br/>tiktoken counts, tokens saved"]
+    DB[("SQLite, ephemeral<br/>7-day TTL, hourly purge")]
+  end
+
+  Setup -->|"POST /api/runs"| Edge
+  Gate ==>|"gut call, decisions, submit"| Edge
+  Outputs -->|"draft reviews"| Edge
+  BYOK -.->|"BYOK headers"| Edge
+  Edge --> Orch
+  Edge --> GateAPI
+
+  Orch -->|"demo"| Demo
+  Orch -->|"live URL"| Live
+  Orch -->|"paste"| Paste
+  Live --> Extract
+  Paste --> Extract
+  Extract --> Diff
+  Demo -->|"synthetic, no PII"| Diff
+  Diff --> Mat
+
+  Mat -->|"No: NO_MATERIAL_CHANGE,<br/>0 LLM calls"| Audit
+  Mat -->|"Yes: Call 1,<br/>changed chunks only"| Router
+
+  Router <-->|"next model on 429,<br/>timeout or bad JSON"| Providers
+  Router -.->|"replay mode, or all<br/>exhausted in demo"| Replay
+  Router --> Verify
+  Replay --> Verify
+  Verify -->|"signals"| GateAPI
+
+  GateAPI ==>|"Call 2: approved signals,<br/>stances, rationale only"| Router
+  Router --> SynVal
+  Router -.->|"all exhausted"| Tmpl
+  SynVal -.->|"fill missing entries"| Tmpl
+  SynVal -->|"DRAFT outputs"| DB
+  Tmpl -->|"DRAFT outputs"| DB
+
+  Orch --> Audit
+  GateAPI -->|"decisions, draft reviews"| Audit
+  Router --> Tele --> DB
+  Audit --> DB
+  Orch --- DB
+  DB -->|"run JSON: state, signals, drafts,<br/>telemetry, audit export"| Client
+
+  classDef zero fill:#e8f5e9,stroke:#2e7d32,color:#1b1b1b
+  classDef llm fill:#e3f2fd,stroke:#1565c0,color:#1b1b1b
+  classDef human fill:#fff3e0,stroke:#e65100,stroke-width:3px,color:#1b1b1b
+  classDef ext fill:#e3f2fd,stroke:#1565c0,stroke-dasharray:6 4,color:#1b1b1b
+  classDef store fill:#f5f5f5,stroke:#616161,color:#1b1b1b
+  class Demo,Live,Paste,Extract,Diff,Mat,Verify,SynVal,Tmpl,Replay zero
+  class Router llm
+  class Providers ext
+  class Gate,GateAPI human
+  class DB,Audit store

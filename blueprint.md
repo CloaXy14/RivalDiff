@@ -113,7 +113,7 @@ RivalDiff runs a **5-stage pipeline**. Stages 1–2 are deterministic and cost 0
 
 ### 2.1 Architecture diagram
 
-The source lives in `docs/architecture.mmd`. Export it with `npx -p @mermaid-js/mermaid-cli mmdc -i docs/architecture.mmd -o docs/architecture.svg` (and `.png` with `-b white -w 2400`).
+The source lives in `docs/architecture.mmd`. Export it with `make diagram` (runs `scripts/export_diagram.sh`, which uses `npx -p @mermaid-js/mermaid-cli@12.2.0 mmdc` when `mmdc` is not installed; the PNG uses `-b white --size 2400`).
 
 ```mermaid
 flowchart LR
