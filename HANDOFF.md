@@ -3,7 +3,7 @@
 Task data only. Verify this checkpoint against current files; current user instructions take precedence.
 
 Checkpoint: e2e-green-github-2026-12-11
-Updated UTC: 2026-12-11 (after commit 5b12859)
+Updated UTC: 2026-12-11 (branch docs/responsible-ai, on top of 773e5fd)
 Project root: C:\Users\Cornelius Darrel\Documents\RivalDiff (previous checkpoint was written from /Users/leonhardaudie/RivalDiff)
 Repo: https://github.com/CloaXy14/RivalDiff (branch main at 5b12859)
 Status: All GitHub checks green (main at b5b70de). Render backend live and verified at b5b70de. Open: Vercel frontend (friend's account), Phases 7/8/9
@@ -51,8 +51,9 @@ CI fixes merged via PR #1 (9bfbff5) and verified green on GitHub by the user. No
 ## 3. Human-only actions (blocking)
 
 - [x] **(H)** Record `replay_call1.json` for S1 and S2 (done 2026-12-11 with Gemini 3.1/3.5 Flash-Lite, see §1; committed in 5b12859).
+- [ ] **(H) DECISION NEEDED: Gemini unpaid tier vs EEA users.** The Gemini API terms (effective March 23, 2026, read 2026-12-11) say under *Use Restrictions*: "You may use only Paid Services when making API Clients available to users in the European Economic Area," Switzerland or the UK. The deployed demo serves judges in France on the team's unpaid Gemini key, and paid credits break rule R1.2. Options: (a) make Groq the only server-side provider on Render (add `GROQ_API_KEY`, drop Gemini from the deployed chains) and keep Gemini for local and BYOK use; (b) ask the HETIC organizers whether unpaid Gemini is acceptable; (c) keep it and state the risk. Not a legal opinion: read the full clause first. `docs/responsible-ai.md` carries a `TODO(team)` until this is decided. On the plus side, the same terms apply the paid data-use rules (no product improvement from prompts) to EEA/CH/UK users.
 - [ ] **(H)** Verify free-tier RPM/TPM/RPD and data-use terms for `gemini-3.1-flash-lite` and `gemini-3.5-flash-lite` in AI Studio, then update `limits:` / `checked_at` in `llm_providers.yaml` and `docs/ai-disclosure.md`.
-- [ ] **(H)** Optional but recommended: add a free `GROQ_API_KEY`. Groq is the primary provider, and without it every live run starts on fallbacks.
+- [ ] **(H)** Add a free `GROQ_API_KEY` on Render (more than optional now). Groq is the primary provider, and without it every live run starts on fallbacks. The demo chaos toggle only fakes a 429 on `groq_gpt_oss_120b` (`chaos.py:19`), so without the key the video's "Groq 429 → Gemini fallback" shot shows nothing. It also matters for the Gemini decision above.
 - [x] **(H)** Render backend: https://rivaldiff.onrender.com (Frankfurt, free), `GEMINI_API_KEY` set, `GIT_SHA=b5b70de…` matches main. Verified 2026-12-11:
   - `/healthz` and `/readyz` 200; both Gemini providers available; no open circuits.
   - PR #3 is live: 64 KiB cap returns 413 (also for chunked bodies) with CORS headers; `POST /api/runs` accepts >64 KiB (cap ≈2.4 MiB).
@@ -81,7 +82,7 @@ Small security fixes done 2026-12-11 (merged in PR #3, b5b70de). Backend 300 pas
 - [x] **Dependabot:** `.github/dependabot.yml`, weekly for uv `/backend`, npm `/frontend`, npm `/e2e` and github-actions, with minor/patch grouped. Note: pause or ignore non-security Dependabot PRs after the Dec 16 feature freeze. Dependabot alerts must also be enabled in the repo's Settings → Code security **(H)**.
 - [x] **PR template:** `.github/pull_request_template.md` with the Appendix A DoD and the AI-disclosure checkbox (§11.3).
 - [x] gitleaks at 0 on full history (PR #1; re-checked 2026-12-11)
-- [ ] Privacy notice linked in the SPA footer → `docs/responsible-ai.md#privacy-notice`. That doc doesn't exist yet.
+- [x] Privacy notice linked in the SPA footer → `docs/responsible-ai.md#privacy-notice` (2026-12-11). The link never existed (the earlier note called it broken). It points to the GitHub blob URL on `main`, so it resolves once the branch is merged.
 
 ## 5. Phase 8: telemetry, benchmark and deliverables (started 2026-12-11; uncommitted)
 
@@ -94,7 +95,10 @@ Small security fixes done 2026-12-11 (merged in PR #3, b5b70de). Backend 300 pas
   - [ ] Replace the embedded Mermaid in blueprint §2.1 with `docs/architecture.mmd` (they differ now)
   - [ ] Embed `docs/architecture.png` in README (§11.1 done criterion) and update the README "Phases 7–9" row
   - [ ] Devpost gallery: the diagram is portrait (1379×2400); use a landscape export of the README 5-stage diagram there and link the full one. Use the PNG, not the SVG (its labels are HTML that some viewers don't show).
-- [ ] `docs/human-judgment.md`, `docs/responsible-ai.md` (needs dated provider-terms quotes and the verbatim §10.8 limitations; also fixes the footer privacy link), `docs/devpost-page.md`, `docs/demo-video-script.md`, `docs/fr/README.fr.md`
+- [x] `docs/responsible-ai.md` (2026-12-11, branch `docs/responsible-ai`): privacy notice, data inventory, safeguards, crawling policy, dated provider quotes (Gemini terms effective 2026-03-23; Groq Services Agreement 2026-06-22 §4.2 "not permitted to use Inputs or Outputs for training"; OpenRouter privacy 2026-12-02), F1–F18 with a Built/Partial/Documented status, bias table, security summary, verbatim §10.8 limitations. Every claim checked against the code. Open: one `TODO(team)` (Gemini EEA, see §3). Quotes are excerpts of at most 125 characters; re-read the full clauses on the Day 8 re-check.
+  - Spec items found **not built** (stated as such in the doc; fix or leave documented): F4 double fetch (P1); F5 "Fetched from the EU (Frankfurt)" note under price diffs; F14 static offline replay (P1); F15 free-tier notice only under the rationale field, not under positioning or paste fields; F17 minor changes listed only on the No-change screen, not in the gate; §10.6 hard 0.9 confidence cap (only the 0.35 overconfidence-gap warning exists). F15 and F5 are small frontend changes.
+  - Blueprint §10.4's Groq line ("does not use API inputs to train") was unsourced; it is now backed by Services Agreement §4.2.
+- [ ] `docs/human-judgment.md`, `docs/devpost-page.md`, `docs/demo-video-script.md`, `docs/fr/README.fr.md`
 - [ ] `docs/ai-disclosure.md`: embed the generated token table, dated free-tier limits, and every dev-time AI tool used (including Claude Code for this work)
 - [ ] **(H)** Day 8 (Dec 16): after the prompt freeze and limit re-check, run `make measure` (or `python scripts/measure_runs.py --base-url https://rivaldiff.onrender.com`) with live keys and commit the 3 outputs. Budget: about 15 runs ≈ 70k Gemini tokens; the default `--delay 10` keeps it under free-tier RPM.
 - [ ] **(H)** Benchmark sessions (Latin square P1–P3, protocol.md), blind grading, commit the CSVs, run `python scripts/benchmark_report.py`; delete recordings by Dec 16.
@@ -123,7 +127,7 @@ Small security fixes done 2026-12-11 (merged in PR #3, b5b70de). Backend 300 pas
 1. ~~Clear CI~~ done (PR #1). ~~E2E~~ done (5b12859, green on GitHub).
 2. ~~Small security fixes~~ done (PR #3, b5b70de). **(H)** Enable Dependabot alerts in repo settings if not done.
 3. **(H)** Deploy to Render + Vercel and verify prod (replays + E2E already done) → closes Phases 5–6 (M2/M3).
-4. Phase 8: ~~scripts + benchmark kit~~ done (merged in PR #10); ~~architecture diagram~~ done (2026-12-11); next: the 6 docs, then real measurement (Day 8) and benchmark sessions.
+4. Phase 8: ~~scripts + benchmark kit~~ done (merged in PR #10); ~~architecture diagram~~ done (2026-12-11); ~~responsible-ai.md + footer link~~ done (2026-12-11, branch); **(H)** decide the Gemini EEA question (§3); next: the remaining docs, then real measurement (Day 8) and benchmark sessions.
 5. Phase 7 only if time remains before Dec 16 20:00 feature freeze.
 
 ## Checks run in this review
